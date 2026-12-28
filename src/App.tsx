@@ -39,8 +39,21 @@ export function App() {
   }, []);
 
   // The page is drawn after the browser looks for the place a link points at, so go there now.
+  // The fonts arrive a moment later and change how tall everything is, so go once more then,
+  // unless the reader has started moving.
   useEffect(() => {
-    if (window.location.hash.length > 1 && !window.location.hash.includes('=')) document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
+    const id = window.location.hash.slice(1);
+    const place = id && !id.includes('=') ? document.getElementById(id) : null;
+    if (!place) return;
+    const go = () => place.scrollIntoView({ behavior: 'instant' });
+    const moved = new AbortController();
+    for (const sign of ['wheel', 'touchmove', 'pointerdown', 'keydown']) window.addEventListener(sign, () => moved.abort(), { passive: true, signal: moved.signal });
+    go();
+    void document.fonts.ready.then(() => {
+      if (!moved.signal.aborted) go();
+      moved.abort();
+    });
+    return () => moved.abort();
   }, []);
 
   const hidden = useMemo(() => {
