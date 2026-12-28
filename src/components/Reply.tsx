@@ -31,7 +31,7 @@ export function Reply(props: Props) {
 function noteFor(d: Decode): string {
   switch (d.kind) {
     case 'volts':
-      return 'The small end travels first, so swap the two bytes. Then count in steps of the ruler.';
+      return 'The small end travels first, so swap the two bytes. Then turn counts into volts.';
     case 'linear11':
       return 'The first five bits say how far to shift. The other eleven are the count.';
     case 'flags':
@@ -107,7 +107,7 @@ function Chain({ trip, decode: d, cover }: Props) {
             <span className="cell mono">0x{hexWord(d.raw)}</span>
           </Cells>
           <Arrow note="count" />
-          <Cells label={`Counts of 1/${2 ** -d.exponent} V`}>
+          <Cells label="Counts">
             <span className="cell mono">{d.raw}</span>
           </Cells>
           <Arrow note={`÷ ${2 ** -d.exponent}`} />

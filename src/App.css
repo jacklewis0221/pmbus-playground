@@ -9,6 +9,85 @@
   display: none;
 }
 
+/* Smaller laptops and most projectors: tighten the console so nothing wraps. */
+@media (min-width: 1180px) and (max-width: 1365.98px) {
+  .console__deck {
+    grid-template-columns: minmax(268px, 21fr) minmax(256px, 19fr) minmax(380px, 35fr) minmax(158px, 12fr);
+    gap: 8px;
+  }
+
+  .panel {
+    padding-inline: 9px;
+  }
+
+  .panel__side {
+    font-size: 12px;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+
+  .quick {
+    gap: 3px;
+  }
+
+  .quick__btn {
+    gap: 4px;
+    padding-inline: 2px;
+    font-size: 12px;
+    letter-spacing: -0.01em;
+  }
+
+  .launch__send {
+    font-size: 26px;
+  }
+
+  .extras {
+    gap: 4px 10px;
+  }
+
+  .extras__set {
+    gap: 4px 5px;
+  }
+
+  .extras__title {
+    font-size: 15px;
+  }
+
+  .extras .switch {
+    gap: 5px;
+    padding-inline: 2px;
+    font-size: 13px;
+  }
+
+  .extras .pick {
+    gap: 5px;
+  }
+
+  .extras .pick__label,
+  .extras .pick__row button {
+    font-size: 13px;
+  }
+
+  .extras .pick__row button {
+    padding-inline: 7px;
+  }
+}
+
+@media (min-width: 1180px) and (max-width: 1239.98px) {
+  .reply {
+    gap: 8px 4px;
+  }
+
+  .cell {
+    padding-inline: 6px;
+    font-size: 16.5px;
+  }
+
+  .cell--gold {
+    font-size: 19px;
+  }
+}
+
 /* --- Tablets and phones ----------------------------------------------------
    The scene is stacked instead of shrunk: town on the hill, board in the field,
    train in front. The town scrolls away and the board and train stay put, so
@@ -212,6 +291,12 @@
   }
 }
 
+@media (max-width: 899.98px) {
+  .plate__name {
+    display: none;
+  }
+}
+
 @media (max-width: 719.98px) {
   .play {
     --stage-h: 376px;
@@ -250,7 +335,6 @@
   }
 
   /* Room for the numbers only. The buildings say the rest. */
-  .plate__name,
   .plate--wide .plate__page b {
     display: none;
   }
