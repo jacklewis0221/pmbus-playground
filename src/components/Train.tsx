@@ -40,7 +40,7 @@ export function Train({ scene, trip, phase, cursor, picked, mood, blind, zapping
 
   // While guessing, only what has already happened is real. The rest is Pip's plan.
   const real = blind ? (phase === 'draft' ? trip.items.slice(0, 1) : trip.items.slice(0, cursor + 1)) : trip.items;
-  const guesses = blind && phase !== 'done' && real.at(-1)?.kind !== 'stop' ? planTrip(trip.msg).slice(real.length - 1) : [];
+  const guesses = blind && phase !== 'done' && real.at(-1)?.kind !== 'stop' ? planTrip(trip.before, trip.msg).slice(real.length - 1) : [];
   const stop = trip.items.at(-1)!;
   const stopState = guesses.length ? 'next' : stateOf(trip.items.length - 1);
 

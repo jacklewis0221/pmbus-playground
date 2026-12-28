@@ -2,7 +2,7 @@
 // it has no call that works on every board, the message is built by hand.
 
 import { hexWord } from '../../engine/bits.ts';
-import { at, CLEAN, constants, contents, lines, outgoing, remark, SUM, TRIM, unsized, WRONG, type Job } from './job.ts';
+import { at, blockData, byHand, CLEAN, constants, contents, isQuery, lines, outgoing, remark, SUM, TRIM, unsized, WRONG, type Job } from './job.ts';
 
 const LINEAR11 = [
   'def linear11(raw):',
@@ -30,7 +30,7 @@ const OPEN = 'with SMBus(1) as bus:';
 const PEC = '    bus.pec = 1                # check byte on every message (not on a Pi 5 yet)';
 
 const say = (code: string, comment: string): string[] => remark(code, comment, 38, ['#', '']);
-const scale = (j: Job): string => `COUNTS_PER_VOLT = ${j.perVolt}      # from VOUT_MODE ${at(j.mode)}`;
+const scale = (j: Job): string => (j.reading === 'share' ? `WHOLE = ${j.perVolt}      # this many counts is 100%, from VOUT_MODE ${at(j.mode)}` : `COUNTS_PER_VOLT = ${j.perVolt}      # from VOUT_MODE ${at(j.mode)}`);
 const showHex = (what: string): string => `    print([f"{b:02X}" for b in ${what}])`;
 
 export function python(j: Job): string {
@@ -52,7 +52,7 @@ export function python(j: Job): string {
     case 'tell':
       return j.off ? tellByHand(j) : tell(j);
     case 'ask':
-      if (j.off || j.reading === 'query' || j.shape.bytes > 2) return askByHand(j);
+      if (byHand(j)) return askByHand(j);
       return j.shape.kind === 'block' ? askBlock(j) : ask(j);
   }
 }
@@ -61,7 +61,7 @@ function tell(j: Job): string {
   const { shape, value } = j;
   const call =
     shape.kind === 'send' ? `bus.write_byte(CHIP, ${j.name})      # the command is the whole message`
-    : shape.kind === 'block' ? `bus.write_block_data(CHIP, ${j.name}, [${at(value & 0xff)}])`
+    : shape.kind === 'block' ? `bus.write_block_data(CHIP, ${j.name}, [${blockData(j).join(', ')}])`
     : j.volts !== null ? `bus.write_word_data(CHIP, ${j.name}, round(volts * COUNTS_PER_VOLT))`
     : shape.bytes > 1 ? `bus.write_word_data(CHIP, ${j.name}, 0x${hexWord(value)})`
     : `bus.write_byte_data(CHIP, ${j.name}, ${at(value & 0xff)})`;
@@ -72,6 +72,7 @@ function ask(j: Job): string {
   const wide = j.shape.bytes > 1;
   const show =
     j.reading === 'volts' ? 'print(f"{raw / COUNTS_PER_VOLT:.3f} V")'
+    : j.reading === 'share' ? 'print(f"{raw / WHOLE:.1%} of VOUT_COMMAND")'
     : j.reading === 'linear11' ? `print(linear11(raw), "${j.unit}")`
     : j.reading === 'flags' ? 'print([name for bit, name in FLAGS.items() if raw & (1 << bit)] or "all clear")'
     : `print(f"0x{raw:0${j.shape.bytes * 2}X}")`;
@@ -79,7 +80,7 @@ function ask(j: Job): string {
     'from smbus2 import SMBus',
     '',
     constants(j),
-    j.reading === 'volts' && scale(j),
+    (j.reading === 'volts' || j.reading === 'share') && scale(j),
     j.reading === 'flags' && flagTable(j),
     '',
     j.reading === 'linear11' && LINEAR11,
@@ -142,7 +143,7 @@ function tellByHand(j: Job): string {
 
 function askByHand(j: Job): string {
   const query = j.reading === 'query';
-  const show = query ? '    print("supported" if list(answer)[1] & 0x80 else "not supported")' : showHex('answer');
+  const show = !query ? showHex('answer') : isQuery(j) ? '    print("supported" if list(answer)[1] & 0x80 else "not supported")' : '    print(f"mask 0x{list(answer)[1]:02X}")';
   const checked = j.pec ? check(j, 'answer') : [];
   return lines(
     'from smbus2 import SMBus, i2c_msg',

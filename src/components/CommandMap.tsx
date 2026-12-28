@@ -3,7 +3,8 @@ import { hex } from '../engine/bits.ts';
 import { infoFor, isReserved, nameOf } from '../engine/commands.ts';
 import { supports } from '../engine/device.ts';
 import { TABLE_31, type Transfer } from '../engine/table31.ts';
-import { chips, type Chip, type ChipId, type World } from '../engine/world.ts';
+import { sheetOf } from '../content/sheets.ts';
+import { madeUp, type Chip, type ChipId, type World } from '../engine/world.ts';
 import './CommandMap.css';
 
 const TRANSFER: Record<Exclude<Transfer, null>, string> = {
@@ -17,7 +18,7 @@ const TRANSFER: Record<Exclude<Transfer, null>, string> = {
   ext: 'extended command',
 };
 
-const WHO: Record<ChipId, string> = { fan: 'Fan tray 0x58', reg: 'Regulator 0x5A', light: 'Lighthouse 0x5B' };
+const WHO: Readonly<Partial<Record<ChipId, string>>> = { fan: 'Fan tray 0x58', reg: 'Regulator 0x5A', light: 'Lighthouse 0x5B' };
 
 interface Props {
   world: World;
@@ -33,7 +34,7 @@ const kindOf = (code: number, known: boolean): string => (known ? 'known' : isRe
 export function CommandMap({ world, current, target, hidden, onLoad }: Props) {
   const [look, setLook] = useState<number | null>(null);
   const code = look ?? current;
-  const all = chips(world);
+  const all = madeUp(world);
   const kinds = useMemo(() => TABLE_31.map((_, c) => kindOf(c, all.some((chip) => supports(chip, c)))), [all]);
   const count = (k: string) => kinds.filter((x) => x === k).length;
 
@@ -63,7 +64,7 @@ export function CommandMap({ world, current, target, hidden, onLoad }: Props) {
               </span>,
               ...Array.from({ length: 16 }, (_, c) => {
                 const n = r * 16 + c;
-                const mine = target !== null && supports(target, n) !== null;
+                const mine = target !== null && target.id !== 'ti' && supports(target, n) !== null;
                 return (
                   <button
                     key={n}
@@ -98,7 +99,7 @@ export function CommandMap({ world, current, target, hidden, onLoad }: Props) {
           <aside className="map__card" aria-live="polite">
             <p className="map__code mono">{hex(code)}</p>
             <h3 className="map__name mono">{nameOf(code)}</h3>
-            <p className="map__plain">{info?.ask ?? (info?.tell ? `${info.tell}.` : isReserved(code) ? 'Saved for a future version. No chip should answer to it.' : 'Defined by PMBus. None of these three chips uses it.')}</p>
+            <p className="map__plain">{info?.ask ?? (info?.tell ? `${info.tell}.` : isReserved(code) ? 'Saved for a future version. No chip should answer to it.' : 'Defined by PMBus. None of the three made-up chips uses it.')}</p>
             <dl>
               <div>
                 <dt>To write</dt>
@@ -110,7 +111,15 @@ export function CommandMap({ world, current, target, hidden, onLoad }: Props) {
               </div>
               <div>
                 <dt>Known by</dt>
-                <dd>{users.length ? users.map((c) => (hidden.has(c.id) ? 'a chip you have not found yet' : WHO[c.id])).join(', ') : 'nobody in this town'}</dd>
+                <dd>{users.length ? users.map((c) => (hidden.has(c.id) ? 'a chip you have not found yet' : WHO[c.id])).join(', ') : 'none of the made-up chips'}</dd>
+              </div>
+              <div>
+                <dt>And the real one?</dt>
+                <dd>
+                  <a href={sheetOf('ti').href} target="_blank" rel="noopener noreferrer">
+                    Look in Table 7-6
+                  </a>
+                </dd>
               </div>
             </dl>
             <button type="button" className="btn btn--gold" onClick={() => onLoad(code, dir)}>
@@ -119,7 +128,7 @@ export function CommandMap({ world, current, target, hidden, onLoad }: Props) {
           </aside>
         </div>
         <ul className="map__key">
-          <li data-kind="known">{count('known')} used in this town</li>
+          <li data-kind="known">{count('known')} used by the made-up chips</li>
           <li data-kind="defined">{count('defined')} defined by PMBus</li>
           <li data-kind="maker">{count('maker')} left to makers and users</li>
           <li data-kind="reserved">{count('reserved')} reserved</li>

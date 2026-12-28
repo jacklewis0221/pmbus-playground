@@ -81,6 +81,41 @@
   gap: 6px;
 }
 
+@media (min-width: 720px) and (max-width: 1365.98px) {
+  .strip[data-long] .strip__in {
+    display: grid;
+    grid-template: 'no brief acts' auto 'no steps acts' auto / auto minmax(0, 1fr) auto;
+    gap: 4px 16px;
+    padding-block: 6px;
+  }
+
+  .strip[data-long] .strip__no {
+    grid-area: no;
+  }
+
+  .strip[data-long] .strip__brief {
+    grid-area: brief;
+  }
+
+  .strip[data-long] :is(.strip__steps, .strip__puzzle) {
+    grid-area: steps;
+  }
+
+  .strip[data-long] .strip__steps li {
+    max-width: none;
+  }
+
+  .strip[data-long] .strip__acts {
+    grid-area: acts;
+  }
+}
+
+@media (min-width: 720px) and (max-width: 1023.98px) {
+  .strip[data-long] .strip__in {
+    grid-template: 'no acts' auto 'brief brief' auto 'steps steps' auto / minmax(0, 1fr) auto;
+  }
+}
+
 .strip .chip {
   background: var(--paper);
 }

@@ -7,7 +7,7 @@
 
 .console__deck {
   display: grid;
-  grid-template-columns: minmax(268px, 19.5fr) minmax(262px, 19fr) minmax(400px, 38fr) minmax(162px, 12.500fr);
+  grid-template-columns: minmax(338px, 23.7fr) minmax(262px, 19fr) minmax(400px, 33.8fr) minmax(162px, 12.5fr);
   gap: 10px;
   max-width: var(--page);
   margin: 0 auto;
@@ -62,6 +62,11 @@
 
 .panel__side [data-off] {
   color: var(--red);
+}
+
+.panel__side a {
+  color: var(--blue);
+  white-space: nowrap;
 }
 
 .panel[data-area='value'] .panel__side {

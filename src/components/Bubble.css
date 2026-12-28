@@ -70,6 +70,10 @@
   transition: background-color 120ms;
 }
 
+a.chip {
+  color: var(--navy);
+}
+
 .chip:hover {
   background: var(--gold-2);
 }

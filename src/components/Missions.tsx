@@ -3,15 +3,15 @@ import type { State } from '../state.ts';
 import { Icon } from './Icon.tsx';
 import './Missions.css';
 
-/** Two lines of six stations. Each ticket starts a mission in a fresh town. */
+/** Three lines of six stations. Each ticket starts a mission in a fresh town. */
 export function Missions({ state, onStart }: { state: State; onStart: (id: string) => void }) {
   const done = state.stamped.length;
   return (
     <section className="section section--sand missions paper" id="missions">
       <div className="section__in">
         <header className="section__head">
-          <h2 className="section__title">Twelve missions</h2>
-          <p className="section__lead">Each one takes two to five minutes and starts from a fresh town. {done > 0 ? `You have ${done} of 12 stamped. They stay until you close the page.` : 'Finish one and it gets a stamp.'}</p>
+          <h2 className="section__title">Eighteen missions</h2>
+          <p className="section__lead">Each one takes two to five minutes and starts from a fresh town. {done > 0 ? `You have ${done} of ${MISSIONS.length} stamped. They stay until you close the page.` : 'Finish one and it gets a stamp.'}</p>
         </header>
         {(Object.keys(LINES) as Line[]).map((line) => (
           <div key={line} className="line" data-line={line}>

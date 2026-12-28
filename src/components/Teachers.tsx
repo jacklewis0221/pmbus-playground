@@ -20,6 +20,9 @@ const FILES = [
   ['student-worksheet.pdf', 'Student worksheet', 'Two pages. Bits, hex, volts and static, first with the levers and then by hand.'],
   ['answer-key.pdf', 'Answer key', 'Every answer with its working, and what common wrong answers mean.'],
   ['lesson-plan.pdf', 'Lesson plan', 'A 45-minute class, a 75-minute college lab, and what to listen for.'],
+  ['fan1-data-sheet.pdf', 'FAN1 data sheet', 'One page for the made-up fan controller.'],
+  ['reg2-data-sheet.pdf', 'REG2 data sheet', 'One page for the made-up two-output regulator.'],
+  ['lite1-data-sheet.pdf', 'LITE1 data sheet', 'One page for the made-up lighthouse supply. Mission 13 needs it.'],
 ] as const;
 
 export function Teachers() {
@@ -49,6 +52,25 @@ export function Teachers() {
                 </li>
               ))}
             </ol>
+            <h3 className="teachers__title">With more time</h3>
+            <p className="teachers__p">
+              Missions 7 to 12 go deeper. Missions 13 to 18 teach students to read a <a href="#sheets">data sheet</a> and predict what a chip will say. The lesson plan has a 75-minute lab that uses both.
+            </p>
+            <h3 className="teachers__title">Send a class to one spot</h3>
+            <p className="teachers__p">“Share this” at the top copies a link to exactly what is on your levers, static and trouble included. Or link to a mission:</p>
+            <div className="teachers__link">
+              <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Mission to link to">
+                {MISSIONS.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {missionNumber(m.id)}. {m.title}
+                  </option>
+                ))}
+              </select>
+              <button type="button" className="btn btn--gold" onClick={() => copy(`${window.location.href.split('#')[0]}#mission=${pick}`)}>
+                <Icon name={copied === 'yes' ? 'check' : 'link'} size={15} />
+                <span aria-live="polite">{copied === 'yes' ? 'Copied' : copied === 'failed' ? 'Copy was blocked' : 'Copy link'}</span>
+              </button>
+            </div>
           </div>
           <div>
             <h3 className="teachers__title">Print these</h3>
@@ -65,21 +87,6 @@ export function Teachers() {
                 </li>
               ))}
             </ul>
-            <h3 className="teachers__title">Send a class to one spot</h3>
-            <p className="teachers__p">“Share this” at the top copies a link to exactly what is on your levers, static and trouble included. Or link to a mission:</p>
-            <div className="teachers__link">
-              <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Mission to link to">
-                {MISSIONS.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {missionNumber(m.id)}. {m.title}
-                  </option>
-                ))}
-              </select>
-              <button type="button" className="btn btn--gold" onClick={() => copy(`${window.location.href.split('#')[0]}#mission=${pick}`)}>
-                <Icon name={copied === 'yes' ? 'check' : 'link'} size={15} />
-                <span aria-live="polite">{copied === 'yes' ? 'Copied' : copied === 'failed' ? 'Copy was blocked' : 'Copy link'}</span>
-              </button>
-            </div>
           </div>
         </div>
 
@@ -112,7 +119,7 @@ export function Footer() {
       <div className="foot__in">
         <section>
           <h2>What is real and what is made up</h2>
-          <p>The three chips, their addresses and their readings are invented for teaching. The rules they follow are real, and come from PMBus 1.3.1. Where the specification leaves a choice to the maker, these chips copy a real part:</p>
+          <p>FAN1, REG2 and LITE1 are invented for teaching, along with their addresses and readings. The rules they follow are real, and come from PMBus 1.3.1. Where the specification leaves a choice to the maker, they copy a real part:</p>
           <ul className="foot__choices">
             {CHOICES.map(([what, how]) => (
               <li key={what}>
@@ -120,6 +127,7 @@ export function Footer() {
               </li>
             ))}
           </ul>
+          <p>The TPS546D24A is a real part. Its address, commands, formats, start values and limits come from TI’s data sheet, SLUSDN0A, revised November 2020. This is a simulation written from that document, not a recording of a chip. Its load, supply and temperature are invented.</p>
           <p>Not simulated: arbitration between hosts, clock stretching, timeouts, group commands, zones and electrical effects. Before you touch a real board, read its data sheet.</p>
         </section>
         <section>
@@ -142,7 +150,7 @@ export function Footer() {
           <a href="https://github.com/jacklewis0221/pmbus-playground" target="_blank" rel="noopener noreferrer">
             Source code on GitHub
           </a>
-          <span>PMBus and SMBus are marks of SMIF, Inc., the System Management Interface Forum. This free, non-commercial site is not affiliated with it.</span>
+          <span>PMBus and SMBus are marks of SMIF, Inc., the System Management Interface Forum. TPS546D24A is a Texas Instruments part. This free, non-commercial site is not affiliated with either of them.</span>
         </div>
       </div>
     </footer>

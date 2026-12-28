@@ -1,0 +1,1085 @@
+{
+ "fan": {
+  "part": "FAN1",
+  "address": 88,
+  "rows": [
+   {
+    "code": "03",
+    "name": "CLEAR_FAULTS",
+    "what": "Clear every flag",
+    "access": "W",
+    "bytes": 0,
+    "format": "none",
+    "start": [
+     "none"
+    ]
+   },
+   {
+    "code": "10",
+    "name": "WRITE_PROTECT",
+    "what": "Lock the settings",
+    "access": "R/W",
+    "bytes": 1,
+    "format": "bits",
+    "start": [
+     "00h"
+    ]
+   },
+   {
+    "code": "19",
+    "name": "CAPABILITY",
+    "what": "PEC, speed, alarm line",
+    "access": "R",
+    "bytes": 1,
+    "format": "bits",
+    "start": [
+     "30h"
+    ]
+   },
+   {
+    "code": "1A",
+    "name": "QUERY",
+    "what": "Ask if a code is known",
+    "access": "R",
+    "bytes": 1,
+    "format": "bits",
+    "start": [
+     "depends"
+    ]
+   },
+   {
+    "code": "3A",
+    "name": "FAN_CONFIG_1_2",
+    "what": "How the fan is set up",
+    "access": "R",
+    "bytes": 1,
+    "format": "bits",
+    "start": [
+     "D0h"
+    ]
+   },
+   {
+    "code": "3B",
+    "name": "FAN_COMMAND_1",
+    "what": "Speed to run at (rpm)",
+    "access": "R/W",
+    "bytes": 2,
+    "format": "LINEAR11",
+    "start": [
+     "1A0Dh"
+    ]
+   },
+   {
+    "code": "78",
+    "name": "STATUS_BYTE",
+    "what": "Short summary of flags",
+    "access": "R/W",
+    "bytes": 1,
+    "format": "flags",
+    "start": [
+     "00h"
+    ]
+   },
+   {
+    "code": "79",
+    "name": "STATUS_WORD",
+    "what": "Summary of all flags",
+    "access": "R/W",
+    "bytes": 2,
+    "format": "flags",
+    "start": [
+     "0000h"
+    ]
+   },
+   {
+    "code": "7E",
+    "name": "STATUS_CML",
+    "what": "Message trouble flags",
+    "access": "R/W",
+    "bytes": 1,
+    "format": "flags",
+    "start": [
+     "00h"
+    ]
+   },
+   {
+    "code": "81",
+    "name": "STATUS_FANS_1_2",
+    "what": "Fan flags",
+    "access": "R/W",
+    "bytes": 1,
+    "format": "flags",
+    "start": [
+     "00h"
+    ]
+   },
+   {
+    "code": "90",
+    "name": "READ_FAN_SPEED_1",
+    "what": "Fan speed (rpm)",
+    "access": "R",
+    "bytes": 2,
+    "format": "LINEAR11",
+    "start": [
+     "live"
+    ]
+   },
+   {
+    "code": "98",
+    "name": "PMBUS_REVISION",
+    "what": "PMBus version",
+    "access": "R",
+    "bytes": 1,
+    "format": "bits",
+    "start": [
+     "33h"
+    ]
+   },
+   {
+    "code": "99",
+    "name": "MFR_ID",
+    "what": "Maker’s name",
+    "access": "R",
+    "bytes": 3,
+    "format": "letters",
+    "start": [
+     "“PIP”"
+    ]
+   },
+   {
+    "code": "9A",
+    "name": "MFR_MODEL",
+    "what": "Model name",
+    "access": "R",
+    "bytes": 4,
+    "format": "letters",
+    "start": [
+     "“FAN1”"
+    ]
+   }
+  ],
+  "locks": [
+   {
+    "level": "00",
+    "open": [
+     "everything"
+    ]
+   },
+   {
+    "level": "20",
+    "open": []
+   },
+   {
+    "level": "40",
+    "open": []
+   },
+   {
+    "level": "80",
+    "open": []
+   }
+  ],
+  "example": {
+   "name": "FAN_COMMAND_1",
+   "start": "1A0Dh",
+   "wire": "0D 1A",
+   "bits": "0001101000001101",
+   "count": 525,
+   "exponent": 3,
+   "value": "4200 rpm"
+  }
+ },
+ "reg": {
+  "part": "REG2",
+  "address": 90,
+  "rows": [
+   {
+    "code": "00",
+    "name": "PAGE",
+    "what": "Choose an output",
+    "access": "R/W",
+    "bytes": 1,
+    "format": "bits",
+    "start": [
+     "01h"
+    ]
+   },
+   {
+    "code": "01",
+    "name": "OPERATION",
+    "what": "Switch on, off or test",
+    "access": "R/W",
+    "bytes": 1,
+    "format": "bits",
+    "start": [
+     "80h"
+    ]
+   },
+   {
+    "code": "03",
+    "name": "CLEAR_FAULTS",
+    "what": "Clear every flag",
+    "access": "W",
+    "bytes": 0,
+    "format": "none",
+    "start": [
+     "none"
+    ]
+   },
+   {
+    "code": "10",
+    "name": "WRITE_PROTECT",
+    "what": "Lock the settings",
+    "access": "R/W",
+    "bytes": 1,
+    "format": "bits",
+    "start": [
+     "00h"
+    ]
+   },
+   {
+    "code": "19",
+    "name": "CAPABILITY",
+    "what": "PEC, speed, alarm line",
+    "access": "R",
+    "bytes": 1,
+    "format": "bits",
+    "start": [
+     "B0h"
+    ]
+   },
+   {
+    "code": "1A",
+    "name": "QUERY",
+    "what": "Ask if a code is known",
+    "access": "R",
+    "bytes": 1,
+    "format": "bits",
+    "start": [
+     "depends"
+    ]
+   },
+   {
+    "code": "20",
+    "name": "VOUT_MODE",
+    "what": "Ruler for output volts",
+    "access": "R",
+    "bytes": 1,
+    "format": "bits",
+    "start": [
+     "17h"
+    ]
+   },
+   {
+    "code": "21",
+    "name": "VOUT_COMMAND",
+    "what": "Voltage to make (V)",
+    "access": "R/W",
+    "bytes": 2,
+    "format": "ULINEAR16",
+    "start": [
+     "01CDh",
+     "0280h"
+    ]
+   },
+   {
+    "code": "24",
+    "name": "VOUT_MAX",
+    "what": "Highest allowed (V)",
+    "access": "R/W",
+    "bytes": 2,
+    "format": "ULINEAR16",
+    "start": [
+     "0233h",
+     "0333h"
+    ]
+   },
+   {
+    "code": "25",
+    "name": "VOUT_MARGIN_HIGH",
+    "what": "High test voltage (V)",
+    "access": "R/W",
+    "bytes": 2,
+    "format": "ULINEAR16",
+    "start": [
+     "01E4h",
+     "02A0h"
+    ]
+   },
+   {
+    "code": "26",
+    "name": "VOUT_MARGIN_LOW",
+    "what": "Low test voltage (V)",
+    "access": "R/W",
+    "bytes": 2,
+    "format": "ULINEAR16",
+    "start": [
+     "01B6h",
+     "0260h"
+    ]
+   },
+   {
+    "code": "40",
+    "name": "VOUT_OV_FAULT_LIMIT",
+    "what": "Shut down above (V)",
+    "access": "R/W",
+    "bytes": 2,
+    "format": "ULINEAR16",
+    "start": [
+     "021Ah",
+     "0300h"
+    ]
+   },
+   {
+    "code": "42",
+    "name": "VOUT_OV_WARN_LIMIT",
+    "what": "Warn above (V)",
+    "access": "R/W",
+    "bytes": 2,
+    "format": "ULINEAR16",
+    "start": [
+     "0200h",
+     "02CDh"
+    ]
+   },
+   {
+    "code": "43",
+    "name": "VOUT_UV_WARN_LIMIT",
+    "what": "Warn below (V)",
+    "access": "R/W",
+    "bytes": 2,
+    "format": "ULINEAR16",
+    "start": [
+     "019Ah",
+     "0233h"
+    ]
+   },
+   {
+    "code": "44",
+    "name": "VOUT_UV_FAULT_LIMIT",
+    "what": "Shut down below (V)",
+    "access": "R/W",
+    "bytes": 2,
+    "format": "ULINEAR16",
+    "start": [
+     "0000h"
+    ]
+   },
+   {
+    "code": "46",
+    "name": "IOUT_OC_FAULT_LIMIT",
+    "what": "Shut down above (A)",
+    "access": "R/W",
+    "bytes": 2,
+    "format": "LINEAR11",
+    "start": [
+     "F0C8h",
+     "F064h"
+    ]
+   },
+   {
+    "code": "4A",
+    "name": "IOUT_OC_WARN_LIMIT",
+    "what": "Warn above (A)",
+    "access": "R/W",
+    "bytes": 2,
+    "format": "LINEAR11",
+    "start": [
+     "F0A0h",
+     "F048h"
+    ]
+   },
+   {
+    "code": "4F",
+    "name": "OT_FAULT_LIMIT",
+    "what": "Shut down above (°C)",
+    "access": "R/W",
+    "bytes": 2,
+    "format": "LINEAR11",
+    "start": [
+     "F1B8h"
+    ]
+   },
+   {
+    "code": "51",
+    "name": "OT_WARN_LIMIT",
+    "what": "Warn above (°C)",
+    "access": "R/W",
+    "bytes": 2,
+    "format": "LINEAR11",
+    "start": [
+     "F154h"
+    ]
+   },
+   {
+    "code": "52",
+    "name": "UT_WARN_LIMIT",
+    "what": "Warn below (°C)",
+    "access": "R/W",
+    "bytes": 2,
+    "format": "LINEAR11",
+    "start": [
+     "F000h"
+    ]
+   },
+   {
+    "code": "58",
+    "name": "VIN_UV_WARN_LIMIT",
+    "what": "Warn below (V)",
+    "access": "R/W",
+    "bytes": 2,
+    "format": "LINEAR11",
+    "start": [
+     "E0ACh"
+    ]
+   },
+   {
+    "code": "59",
+    "name": "VIN_UV_FAULT_LIMIT",
+    "what": "Shut down below (V)",
+    "access": "R/W",
+    "bytes": 2,
+    "format": "LINEAR11",
+    "start": [
+     "E090h"
+    ]
+   },
+   {
+    "code": "78",
+    "name": "STATUS_BYTE",
+    "what": "Short summary of flags",
+    "access": "R/W",
+    "bytes": 1,
+    "format": "flags",
+    "start": [
+     "00h"
+    ]
+   },
+   {
+    "code": "79",
+    "name": "STATUS_WORD",
+    "what": "Summary of all flags",
+    "access": "R/W",
+    "bytes": 2,
+    "format": "flags",
+    "start": [
+     "0000h"
+    ]
+   },
+   {
+    "code": "7A",
+    "name": "STATUS_VOUT",
+    "what": "Output voltage flags",
+    "access": "R/W",
+    "bytes": 1,
+    "format": "flags",
+    "start": [
+     "00h"
+    ]
+   },
+   {
+    "code": "7B",
+    "name": "STATUS_IOUT",
+    "what": "Current flags",
+    "access": "R/W",
+    "bytes": 1,
+    "format": "flags",
+    "start": [
+     "00h"
+    ]
+   },
+   {
+    "code": "7C",
+    "name": "STATUS_INPUT",
+    "what": "Supply flags",
+    "access": "R/W",
+    "bytes": 1,
+    "format": "flags",
+    "start": [
+     "00h"
+    ]
+   },
+   {
+    "code": "7D",
+    "name": "STATUS_TEMPERATURE",
+    "what": "Temperature flags",
+    "access": "R/W",
+    "bytes": 1,
+    "format": "flags",
+    "start": [
+     "00h"
+    ]
+   },
+   {
+    "code": "7E",
+    "name": "STATUS_CML",
+    "what": "Message trouble flags",
+    "access": "R/W",
+    "bytes": 1,
+    "format": "flags",
+    "start": [
+     "00h"
+    ]
+   },
+   {
+    "code": "88",
+    "name": "READ_VIN",
+    "what": "Supply voltage (V)",
+    "access": "R",
+    "bytes": 2,
+    "format": "LINEAR11",
+    "start": [
+     "live"
+    ]
+   },
+   {
+    "code": "8B",
+    "name": "READ_VOUT",
+    "what": "Output voltage (V)",
+    "access": "R",
+    "bytes": 2,
+    "format": "ULINEAR16",
+    "start": [
+     "live"
+    ]
+   },
+   {
+    "code": "8C",
+    "name": "READ_IOUT",
+    "what": "Output current (A)",
+    "access": "R",
+    "bytes": 2,
+    "format": "LINEAR11",
+    "start": [
+     "live"
+    ]
+   },
+   {
+    "code": "8D",
+    "name": "READ_TEMPERATURE_1",
+    "what": "Chip temperature (°C)",
+    "access": "R",
+    "bytes": 2,
+    "format": "LINEAR11",
+    "start": [
+     "live"
+    ]
+   },
+   {
+    "code": "96",
+    "name": "READ_POUT",
+    "what": "Output power (W)",
+    "access": "R",
+    "bytes": 2,
+    "format": "LINEAR11",
+    "start": [
+     "live"
+    ]
+   },
+   {
+    "code": "98",
+    "name": "PMBUS_REVISION",
+    "what": "PMBus version",
+    "access": "R",
+    "bytes": 1,
+    "format": "bits",
+    "start": [
+     "33h"
+    ]
+   },
+   {
+    "code": "99",
+    "name": "MFR_ID",
+    "what": "Maker’s name",
+    "access": "R",
+    "bytes": 3,
+    "format": "letters",
+    "start": [
+     "“PIP”"
+    ]
+   },
+   {
+    "code": "9A",
+    "name": "MFR_MODEL",
+    "what": "Model name",
+    "access": "R",
+    "bytes": 4,
+    "format": "letters",
+    "start": [
+     "“REG2”"
+    ]
+   }
+  ],
+  "locks": [
+   {
+    "level": "00",
+    "open": [
+     "everything"
+    ]
+   },
+   {
+    "level": "20",
+    "open": [
+     "OPERATION",
+     "PAGE",
+     "VOUT_COMMAND"
+    ]
+   },
+   {
+    "level": "40",
+    "open": [
+     "OPERATION",
+     "PAGE"
+    ]
+   },
+   {
+    "level": "80",
+    "open": []
+   }
+  ],
+  "example": {
+   "name": "VOUT_COMMAND",
+   "start": "01CDh",
+   "wire": "CD 01",
+   "bits": "0000000111001101",
+   "count": 461,
+   "exponent": -9,
+   "value": "0.90 V"
+  }
+ },
+ "light": {
+  "part": "LITE1",
+  "address": 91,
+  "rows": [
+   {
+    "code": "01",
+    "name": "OPERATION",
+    "what": "Switch on, off or test",
+    "access": "R/W",
+    "bytes": 1,
+    "format": "bits",
+    "start": [
+     "80h"
+    ]
+   },
+   {
+    "code": "03",
+    "name": "CLEAR_FAULTS",
+    "what": "Clear every flag",
+    "access": "W",
+    "bytes": 0,
+    "format": "none",
+    "start": [
+     "none"
+    ]
+   },
+   {
+    "code": "10",
+    "name": "WRITE_PROTECT",
+    "what": "Lock the settings",
+    "access": "R/W",
+    "bytes": 1,
+    "format": "bits",
+    "start": [
+     "00h"
+    ]
+   },
+   {
+    "code": "19",
+    "name": "CAPABILITY",
+    "what": "PEC, speed, alarm line",
+    "access": "R",
+    "bytes": 1,
+    "format": "bits",
+    "start": [
+     "B0h"
+    ]
+   },
+   {
+    "code": "1A",
+    "name": "QUERY",
+    "what": "Ask if a code is known",
+    "access": "R",
+    "bytes": 1,
+    "format": "bits",
+    "start": [
+     "depends"
+    ]
+   },
+   {
+    "code": "20",
+    "name": "VOUT_MODE",
+    "what": "Ruler for output volts",
+    "access": "R",
+    "bytes": 1,
+    "format": "bits",
+    "start": [
+     "14h"
+    ]
+   },
+   {
+    "code": "21",
+    "name": "VOUT_COMMAND",
+    "what": "Voltage to make (V)",
+    "access": "R/W",
+    "bytes": 2,
+    "format": "ULINEAR16",
+    "start": [
+     "34CDh"
+    ]
+   },
+   {
+    "code": "24",
+    "name": "VOUT_MAX",
+    "what": "Highest allowed (V)",
+    "access": "R/W",
+    "bytes": 2,
+    "format": "ULINEAR16",
+    "start": [
+     "3733h"
+    ]
+   },
+   {
+    "code": "25",
+    "name": "VOUT_MARGIN_HIGH",
+    "what": "High test voltage (V)",
+    "access": "R/W",
+    "bytes": 2,
+    "format": "ULINEAR16",
+    "start": [
+     "370Ah"
+    ]
+   },
+   {
+    "code": "26",
+    "name": "VOUT_MARGIN_LOW",
+    "what": "Low test voltage (V)",
+    "access": "R/W",
+    "bytes": 2,
+    "format": "ULINEAR16",
+    "start": [
+     "328Fh"
+    ]
+   },
+   {
+    "code": "40",
+    "name": "VOUT_OV_FAULT_LIMIT",
+    "what": "Shut down above (V)",
+    "access": "R/W",
+    "bytes": 2,
+    "format": "ULINEAR16",
+    "start": [
+     "3800h"
+    ]
+   },
+   {
+    "code": "42",
+    "name": "VOUT_OV_WARN_LIMIT",
+    "what": "Warn above (V)",
+    "access": "R/W",
+    "bytes": 2,
+    "format": "ULINEAR16",
+    "start": [
+     "3733h"
+    ]
+   },
+   {
+    "code": "43",
+    "name": "VOUT_UV_WARN_LIMIT",
+    "what": "Warn below (V)",
+    "access": "R/W",
+    "bytes": 2,
+    "format": "ULINEAR16",
+    "start": [
+     "319Ah"
+    ]
+   },
+   {
+    "code": "44",
+    "name": "VOUT_UV_FAULT_LIMIT",
+    "what": "Shut down below (V)",
+    "access": "R/W",
+    "bytes": 2,
+    "format": "ULINEAR16",
+    "start": [
+     "0000h"
+    ]
+   },
+   {
+    "code": "46",
+    "name": "IOUT_OC_FAULT_LIMIT",
+    "what": "Shut down above (A)",
+    "access": "R/W",
+    "bytes": 2,
+    "format": "LINEAR11",
+    "start": [
+     "F020h"
+    ]
+   },
+   {
+    "code": "4A",
+    "name": "IOUT_OC_WARN_LIMIT",
+    "what": "Warn above (A)",
+    "access": "R/W",
+    "bytes": 2,
+    "format": "LINEAR11",
+    "start": [
+     "F018h"
+    ]
+   },
+   {
+    "code": "4F",
+    "name": "OT_FAULT_LIMIT",
+    "what": "Shut down above (°C)",
+    "access": "R/W",
+    "bytes": 2,
+    "format": "LINEAR11",
+    "start": [
+     "F1B8h"
+    ]
+   },
+   {
+    "code": "51",
+    "name": "OT_WARN_LIMIT",
+    "what": "Warn above (°C)",
+    "access": "R/W",
+    "bytes": 2,
+    "format": "LINEAR11",
+    "start": [
+     "F154h"
+    ]
+   },
+   {
+    "code": "52",
+    "name": "UT_WARN_LIMIT",
+    "what": "Warn below (°C)",
+    "access": "R/W",
+    "bytes": 2,
+    "format": "LINEAR11",
+    "start": [
+     "F000h"
+    ]
+   },
+   {
+    "code": "58",
+    "name": "VIN_UV_WARN_LIMIT",
+    "what": "Warn below (V)",
+    "access": "R/W",
+    "bytes": 2,
+    "format": "LINEAR11",
+    "start": [
+     "E0ACh"
+    ]
+   },
+   {
+    "code": "59",
+    "name": "VIN_UV_FAULT_LIMIT",
+    "what": "Shut down below (V)",
+    "access": "R/W",
+    "bytes": 2,
+    "format": "LINEAR11",
+    "start": [
+     "E090h"
+    ]
+   },
+   {
+    "code": "78",
+    "name": "STATUS_BYTE",
+    "what": "Short summary of flags",
+    "access": "R/W",
+    "bytes": 1,
+    "format": "flags",
+    "start": [
+     "00h"
+    ]
+   },
+   {
+    "code": "79",
+    "name": "STATUS_WORD",
+    "what": "Summary of all flags",
+    "access": "R/W",
+    "bytes": 2,
+    "format": "flags",
+    "start": [
+     "0000h"
+    ]
+   },
+   {
+    "code": "7A",
+    "name": "STATUS_VOUT",
+    "what": "Output voltage flags",
+    "access": "R/W",
+    "bytes": 1,
+    "format": "flags",
+    "start": [
+     "00h"
+    ]
+   },
+   {
+    "code": "7B",
+    "name": "STATUS_IOUT",
+    "what": "Current flags",
+    "access": "R/W",
+    "bytes": 1,
+    "format": "flags",
+    "start": [
+     "00h"
+    ]
+   },
+   {
+    "code": "7C",
+    "name": "STATUS_INPUT",
+    "what": "Supply flags",
+    "access": "R/W",
+    "bytes": 1,
+    "format": "flags",
+    "start": [
+     "00h"
+    ]
+   },
+   {
+    "code": "7D",
+    "name": "STATUS_TEMPERATURE",
+    "what": "Temperature flags",
+    "access": "R/W",
+    "bytes": 1,
+    "format": "flags",
+    "start": [
+     "00h"
+    ]
+   },
+   {
+    "code": "7E",
+    "name": "STATUS_CML",
+    "what": "Message trouble flags",
+    "access": "R/W",
+    "bytes": 1,
+    "format": "flags",
+    "start": [
+     "00h"
+    ]
+   },
+   {
+    "code": "88",
+    "name": "READ_VIN",
+    "what": "Supply voltage (V)",
+    "access": "R",
+    "bytes": 2,
+    "format": "LINEAR11",
+    "start": [
+     "live"
+    ]
+   },
+   {
+    "code": "8B",
+    "name": "READ_VOUT",
+    "what": "Output voltage (V)",
+    "access": "R",
+    "bytes": 2,
+    "format": "ULINEAR16",
+    "start": [
+     "live"
+    ]
+   },
+   {
+    "code": "8C",
+    "name": "READ_IOUT",
+    "what": "Output current (A)",
+    "access": "R",
+    "bytes": 2,
+    "format": "LINEAR11",
+    "start": [
+     "live"
+    ]
+   },
+   {
+    "code": "8D",
+    "name": "READ_TEMPERATURE_1",
+    "what": "Chip temperature (°C)",
+    "access": "R",
+    "bytes": 2,
+    "format": "LINEAR11",
+    "start": [
+     "live"
+    ]
+   },
+   {
+    "code": "96",
+    "name": "READ_POUT",
+    "what": "Output power (W)",
+    "access": "R",
+    "bytes": 2,
+    "format": "LINEAR11",
+    "start": [
+     "live"
+    ]
+   },
+   {
+    "code": "98",
+    "name": "PMBUS_REVISION",
+    "what": "PMBus version",
+    "access": "R",
+    "bytes": 1,
+    "format": "bits",
+    "start": [
+     "33h"
+    ]
+   },
+   {
+    "code": "99",
+    "name": "MFR_ID",
+    "what": "Maker’s name",
+    "access": "R",
+    "bytes": 3,
+    "format": "letters",
+    "start": [
+     "“PIP”"
+    ]
+   },
+   {
+    "code": "9A",
+    "name": "MFR_MODEL",
+    "what": "Model name",
+    "access": "R",
+    "bytes": 5,
+    "format": "letters",
+    "start": [
+     "“LITE1”"
+    ]
+   }
+  ],
+  "locks": [
+   {
+    "level": "00",
+    "open": [
+     "everything"
+    ]
+   },
+   {
+    "level": "20",
+    "open": [
+     "OPERATION",
+     "VOUT_COMMAND"
+    ]
+   },
+   {
+    "level": "40",
+    "open": [
+     "OPERATION"
+    ]
+   },
+   {
+    "level": "80",
+    "open": []
+   }
+  ],
+  "example": {
+   "name": "VOUT_MAX",
+   "start": "3733h",
+   "wire": "33 37",
+   "bits": "0011011100110011",
+   "count": 14131,
+   "exponent": -12,
+   "value": "3.45 V"
+  }
+ }
+}

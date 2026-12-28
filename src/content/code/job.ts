@@ -2,11 +2,13 @@
 // same story: which bytes go out, how many come back, and how to read them.
 
 import { exponentOf, hex, hexWord } from '../../engine/bits.ts';
-import { FLAGS, infoFor, isReserved, nameOf, shapeOf, type Flag, type Shape } from '../../engine/commands.ts';
-import { ALERT_ADDRESS, planTrip, simulate, type Trip } from '../../engine/simulate.ts';
+import { FLAGS, infoFor, isReserved, nameOf, type Flag, type Shape } from '../../engine/commands.ts';
+import { SHAREABLE } from '../../engine/device.ts';
+import { ALERT_ADDRESS, planTrip, shapeFor, simulate, type Trip } from '../../engine/simulate.ts';
+import { isRelative } from '../../engine/world.ts';
 
-/** How to turn the reply into something a person can read. */
-export type Reading = 'volts' | 'linear11' | 'flags' | 'text' | 'query' | 'number' | 'bytes';
+/** How to turn the reply into something a person can read. A share is a part of VOUT_COMMAND. */
+export type Reading = 'volts' | 'share' | 'linear11' | 'flags' | 'text' | 'query' | 'number' | 'bytes';
 
 export interface Job {
   /** Ask, tell, read before any command, or ask who rang the bell. */
@@ -15,7 +17,7 @@ export interface Job {
   cmd: number;
   /** READ_VOUT, or RESERVED_CODE for a gap in the table. */
   name: string;
-  /** The command QUERY asks about, by name. Null for everything else. */
+  /** The command that QUERY or SMBALERT_MASK asks about, by name. Null for everything else. */
   about: string | null;
   shape: Shape;
   value: number;
@@ -43,26 +45,29 @@ const BLOCK = 32;
 export function jobOf(trip: Trip, mode: number, secret = false): Job {
   const msg = { ...trip.msg, zap: null };
   const kind = msg.rw === 0 ? msg.dir : msg.addr === ALERT_ADDRESS ? 'alert' : 'listen';
-  const shape = shapeOf(msg.cmd, msg.rw ? 'ask' : msg.dir);
+  const world = trip.before;
+  const shape = shapeFor(world, msg.addr, msg.cmd, msg.rw ? 'ask' : msg.dir);
   const info = infoFor(msg.cmd);
 
-  const plan = planTrip(msg);
-  const off = kind === 'ask' || kind === 'tell' ? plan.length - planTrip({ ...msg, extra: 0 }).length : 0;
+  const plan = planTrip(world, msg);
+  const off = kind === 'ask' || kind === 'tell' ? plan.length - planTrip(world, { ...msg, extra: 0 }).length : 0;
   const out = plan.flatMap((g) => (g.driver === 'host' && g.value !== null && (g.role === 'command' || g.role === 'count' || g.role === 'data') ? [g.value] : []));
   let count = plan.filter((g) => g.driver === 'chip' && g.role !== 'pec').length;
 
-  // A plain transfer has to know a block's length in advance, so look it up.
+  // A plain transfer has to know a block's length in advance, so look it up. For the real chip that means its data sheet.
   const block = kind === 'ask' && shape.kind === 'block';
-  const known = block && !secret ? simulate(trip.before, { ...msg, pec: false, extra: 0 }) : null;
-  const letters = known?.result === 'ok' ? known.reply.length : null;
+  const known = block && !secret ? simulate(world, { ...msg, pec: false, extra: 0 }) : null;
+  const letters = block && msg.addr === world.ti.address ? shape.bytes : known?.result === 'ok' ? known.reply.length : null;
   if (block) count = 1 + Math.max(0, (letters ?? BLOCK - 1 - Number(msg.pec)) + off);
 
   const format = info?.format;
-  const isText = msg.cmd >= 0x99 && msg.cmd <= 0x9e;
+  const isText = format === 'text' || (msg.cmd >= 0x99 && msg.cmd <= 0x9e);
+  const share = isRelative(mode) && SHAREABLE.has(msg.cmd);
   const reading: Reading =
-    kind === 'listen' || off || shape.bytes > 2 ? 'bytes'
+    kind === 'listen' || off || (shape.kind === 'fixed' && shape.bytes > 2) ? 'bytes'
     : shape.kind === 'query' ? 'query'
     : shape.kind === 'block' ? (isText ? 'text' : 'bytes')
+    : share ? 'share'
     : format === 'volts' || format === 'linear11' || format === 'flags' ? format
     : 'number';
 
@@ -84,7 +89,7 @@ export function jobOf(trip: Trip, mode: number, secret = false): Job {
     unit: info?.unit ?? '',
     flags: FLAGS[msg.cmd] ?? [],
     letters,
-    volts: kind === 'tell' && !off && shape.kind === 'fixed' && format === 'volts' ? Number((msg.value / perVolt).toFixed(4)) : null,
+    volts: kind === 'tell' && !off && shape.kind === 'fixed' && format === 'volts' && !share ? Number((msg.value / perVolt).toFixed(4)) : null,
     perVolt,
     mode,
   };
@@ -136,7 +141,11 @@ export function sending(j: Job): string {
   const check = j.pec ? 'the check byte' : '';
   if (j.off) return `one byte ${j.off < 0 ? 'short' : 'too many'}, ${check ? `then ${check}` : 'on purpose'}`;
   if (j.shape.kind === 'send') return check ? `the command, then ${check}` : 'the command is the whole message';
-  if (j.shape.kind === 'block') return check ? `a count of 1, the byte, ${check}` : 'a count of 1, then the byte';
+  if (j.shape.kind === 'block') {
+    const n = j.out.length - 2;
+    const body = n === 1 ? 'the byte' : `${n} bytes`;
+    return check ? `a count of ${n}, ${body}, ${check}` : `a count of ${n}, then ${body}`;
+  }
   if (j.shape.bytes > 1) return `0x${hexWord(j.value)}${check ? ` with the low byte first, then ${check}` : ', low byte first'}`;
   return check && `one data byte, then ${check}`;
 }
@@ -147,6 +156,15 @@ export function outgoing(j: Job): string {
   const counted = j.shape.kind === 'block' || j.shape.kind === 'query';
   return [j.name, ...rest.map((b, i) => (counted && i === 0 ? String(b) : j.about && i === 1 ? j.about : at(b)))].join(', ');
 }
+
+/** Too odd for a library call: the wrong length, a question with a byte in it, or a plain read of four bytes. */
+export const byHand = (j: Job): boolean => j.off !== 0 || j.reading === 'query' || (j.shape.kind === 'fixed' && j.shape.bytes > 2);
+
+/** Every data byte of a block write, without its count. */
+export const blockData = (j: Job): string[] => j.out.slice(2).map((b) => at(b));
+
+/** QUERY says whether a command is known. SMBALERT_MASK answers with the mask itself. */
+export const isQuery = (j: Job): boolean => j.cmd === 0x1a;
 
 /** "CHIP = 0x5A", "READ_VOUT = 0x8B", and whatever QUERY is asking about. */
 export const constants = (j: Job, chip = 'CHIP'): string[] => [

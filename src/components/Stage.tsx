@@ -51,7 +51,9 @@ export function Stage({ state, trip, hidden, dispatch }: Props) {
 
   // Which door the address levers are knocking on.
   const owner = chipAt(world, msg.addr);
-  const target: ChipId | 'bell' | null = msg.addr === 0x0c && msg.rw === 1 ? 'bell' : (owner?.id ?? null);
+  // Predict first: neither a lit house nor an empty platform may say who is home at an address you have not found.
+  const secret = predict && !done && (!owner || hidden.has(owner.id));
+  const target: ChipId | 'bell' | 'secret' | null = msg.addr === 0x0c && msg.rw === 1 ? 'bell' : secret ? 'secret' : (owner?.id ?? null);
   const suggest = (s: Suggestion) => dispatch({ type: 'suggest', patch: s.patch, trouble: s.trouble });
 
   const bubble = <Bubble trip={trip} story={story} phase={phase} item={item} blind={blind} sealed={sealed} onSuggest={suggest} onClose={() => dispatch({ type: 'pick', id: null })} />;
@@ -63,7 +65,7 @@ export function Stage({ state, trip, hidden, dispatch }: Props) {
         <div className="stage__hills" />
         <div className="stage__track" aria-hidden="true" />
         <div className="stage__in">
-          <Town world={world} addr={msg.addr} target={target} hidden={hidden} onVisit={(addr) => dispatch({ type: 'patch', patch: { addr, rw: 0 } })} />
+          <Town world={world} addr={msg.addr} target={target} hidden={hidden} onVisit={(addr) => dispatch({ type: 'patch', patch: { addr, rw: 0 } })} onLookUp={() => document.getElementById('sheets')?.scrollIntoView({ block: 'start' })} />
           <Board main={words.main} sub={words.sub} status={status} tone={done && !sealed ? story.tone : 'idle'} ringing={alerting(world).length > 0} onBell={() => dispatch({ type: 'patch', patch: { addr: 0x0c, rw: 1 } })} />
           <Train scene={state.missionId ?? 'free'} trip={trip} phase={phase} cursor={cursor} picked={picked} mood={mood} blind={blind && !done} zapping={msg.zap !== null} onPick={(id) => dispatch({ type: 'pick', id })} onZap={(byte, bit) => dispatch({ type: 'patch', patch: { zap: { byte, bit } } })} />
           {!narrow && bubble}

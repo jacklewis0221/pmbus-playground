@@ -31,6 +31,12 @@ const SOLUTIONS: Record<string, Array<Partial<Message> | Action>> = {
   'who-rang': [{ addr: 0x0c, rw: 1 }, {}],
   'hot-chip': [{}, { cmd: 0x7d }, { cmd: 0x8d }, { type: 'trouble', change: { climate: 'normal' } }, { dir: 'tell', cmd: 0x03 }],
   'silent-no': [{ value: 704 }, { cmd: 0x10, value: 0x00 }, { cmd: 0x21, value: 704 }, { dir: 'ask', cmd: 0x8b }],
+  'look-it-up': [{ type: 'guess', text: 'CD 34' }, { type: 'send' }, { type: 'arrive' }],
+  'meet-a-real-chip': [{ addr: 0x24 }, { type: 'guess', text: '9A 01' }, { type: 'send' }, { type: 'arrive' }],
+  'not-on-the-list': [{}, { cmd: 0x8b }, { cmd: 0x8c }, { type: 'answer', value: 16 }],
+  'volts-or-percent': [{}, { cmd: 0x40 }, { type: 'answer', value: 0.92 }],
+  'switch-that-does-nothing': [{}, { dir: 'ask', cmd: 0x02 }, { dir: 'tell', cmd: 0x02, value: 0x1f }],
+  'stuck-at-1-4': [{ value: 922 }, { dir: 'ask', cmd: 0x8b }, { dir: 'tell', cmd: 0x02, value: 0x1f }, { cmd: 0x29, value: 0xc820 }, { cmd: 0x01, value: 0x80 }, { dir: 'ask', cmd: 0x8b }],
 };
 
 describe('missions', () => {
@@ -51,6 +57,31 @@ describe('missions', () => {
     expect(s.stamped).toEqual([]);
   });
 
+  it('wants the right bytes in the right order when it asks for a prediction', () => {
+    const go = (id: string, addr: number, ...tries: string[]) => play(id, { type: 'patch', patch: { addr } }, ...tries.flatMap((text): Action[] => [{ type: 'guess', text }, { type: 'send' }, { type: 'arrive' }]));
+    expect(go('look-it-up', 0x5b, '34 CD').stamped).toEqual([]);
+    expect(go('look-it-up', 0x5b, '').stamped).toEqual([]);
+    expect(go('look-it-up', 0x5b, '34 CD', 'CD 34').stamped).toEqual(['look-it-up']);
+    expect(go('meet-a-real-chip', 0x24, '01 9A').seen).toEqual(['found']);
+    expect(go('meet-a-real-chip', 0x24, '01 9A', '9A 01').stamped).toEqual(['meet-a-real-chip']);
+  });
+
+  it('does not ask for a detour from someone who read the data sheet first', () => {
+    // Straight to ON_OFF_CONFIG, without reading it first.
+    expect(play('switch-that-does-nothing', {}, { cmd: 0x02, value: 0x1f }).stamped).toEqual(['switch-that-does-nothing']);
+    // The divider first and the voltage last, so it never gets stuck at 1.4 V.
+    const planned = play('stuck-at-1-4', { cmd: 0x02, value: 0x1f }, { cmd: 0x29, value: 0xc820 }, { cmd: 0x21, value: 922 }, { cmd: 0x01, value: 0x80 }, { dir: 'ask', cmd: 0x8b });
+    expect(planned.stamped).toEqual(['stuck-at-1-4']);
+    // The usual way round still needs both measurements.
+    expect(play('stuck-at-1-4', { value: 922 }, { dir: 'ask', cmd: 0x8b }).seen).toEqual(['ask', 'measure']);
+  });
+
+  it('takes a rounded answer where the sum involves rounding', () => {
+    const stamped = (value: number) => play('volts-or-percent', {}, { cmd: 0x40 }, { type: 'answer', value }).stamped.length;
+    expect([0.92, 0.921, 0.9212, 0.915, 0.925].map(stamped)).toEqual([1, 1, 1, 1, 1]);
+    expect([1.15, 0.9, 0.8, 0.94, 115].map(stamped)).toEqual([0, 0, 0, 0, 0]);
+  });
+
   it('keeps a puzzle answer covered until it is solved', () => {
     const open = play('crack-the-code', {});
     expect(isSealed(open)).toBe(true);
@@ -65,7 +96,8 @@ describe('missions', () => {
 
   it('moves on to the next unstamped mission and stops when all are done', () => {
     expect(nextMission('first-reading', ['first-reading'])?.id).toBe('who-lives-here');
-    expect(nextMission('silent-no', ['silent-no'])?.id).toBe('first-reading');
+    expect(nextMission('silent-no', ['silent-no'])?.id).toBe('look-it-up');
+    expect(nextMission('stuck-at-1-4', ['stuck-at-1-4'])?.id).toBe('first-reading');
     expect(nextMission('silent-no', MISSIONS.map((m) => m.id))).toBeNull();
   });
 });

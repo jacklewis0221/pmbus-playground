@@ -1,0 +1,306 @@
+.sheets {
+  background: var(--ice);
+}
+
+/* --- What to look for --- */
+
+.hunt {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.hunt li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 12px;
+  align-items: start;
+  padding: 14px 16px 15px 14px;
+  border: 3px solid var(--outline);
+  border-radius: 16px;
+  background: var(--paper);
+}
+
+.hunt__n {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 3px solid var(--outline);
+  border-radius: 50%;
+  background: var(--gold);
+  font: 400 18px/1 var(--display);
+}
+
+.hunt p {
+  color: var(--ink-2);
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.38;
+  text-wrap: pretty;
+}
+
+.hunt b {
+  display: block;
+  color: var(--navy);
+  font: 400 20px/1.2 var(--display);
+}
+
+.hunt__example {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 26px;
+  margin: 16px 0 34px;
+}
+
+.hunt__example p {
+  flex: 1 1 520px;
+  font-size: 16.5px;
+  text-wrap: pretty;
+}
+
+/* --- One card per chip --- */
+
+.sheets__row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.sheet {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 16px;
+  align-items: end;
+  padding: 16px 18px 18px 16px;
+  border: 3px solid var(--outline);
+  border-radius: 20px;
+  background: var(--paper);
+  box-shadow: 0 5px 0 rgb(8 33 46 / 0.18);
+}
+
+.sheet__art {
+  position: relative;
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  align-self: stretch;
+  min-height: 170px;
+  margin: -16px 0 -18px -16px;
+  padding: 12px 8px 0;
+  overflow: hidden;
+  border-right: 3px solid var(--outline);
+  border-radius: 16px 0 0 16px;
+  background: radial-gradient(120% 60% at 50% 100%, #3b7590, transparent), linear-gradient(180deg, #173746, #245468);
+}
+
+.sheet__art img {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: auto;
+  max-height: 172px;
+  object-fit: contain;
+  object-position: 50% 100%;
+}
+
+.sheet__art[data-sails] img {
+  width: 68px;
+}
+
+/* The hub sits 85% of the way up the windmill. */
+.sheet__sails {
+  position: absolute;
+  bottom: 98px;
+  left: 50%;
+  width: 92px;
+  height: 92px;
+  transform: translate(-50%, 50%);
+}
+
+.sheet__body {
+  display: grid;
+  gap: 5px;
+  align-content: start;
+  align-self: stretch;
+  grid-template-rows: auto auto auto 1fr auto;
+  justify-items: start;
+}
+
+.sheet__tag {
+  padding: 2px 9px 3px;
+  border-radius: 7px;
+  background: var(--mint);
+  color: var(--teal-deep);
+  font-size: 13px;
+  font-weight: 850;
+  line-height: 1.3;
+}
+
+.sheet__part {
+  font: 400 27px/1.08 var(--display);
+}
+
+.sheet__what {
+  font-size: 16px;
+  font-weight: 750;
+  line-height: 1.35;
+}
+
+.sheet__note {
+  margin-bottom: 7px;
+  color: var(--ink-2);
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.38;
+  text-wrap: pretty;
+}
+
+/* --- The real one --- */
+
+.sheet--real {
+  grid-template-columns: 148px minmax(0, 1fr) minmax(0, 1.02fr);
+  gap: 20px 24px;
+  align-items: start;
+  margin-top: 18px;
+  background: linear-gradient(180deg, #fff3d3, var(--gold-3));
+}
+
+.sheet--real .sheet__art {
+  grid-row: 1 / 3;
+  border-radius: 16px 0 0 16px;
+}
+
+.sheet--real .sheet__art img {
+  max-height: 330px;
+}
+
+.sheet--real .sheet__tag {
+  background: var(--navy);
+  color: var(--gold-2);
+}
+
+.sheet--real .sheet__part {
+  font-size: 34px;
+}
+
+.sheet--real .sheet__body {
+  grid-template-rows: none;
+  gap: 7px;
+}
+
+.sheet--real .sheet__note {
+  color: #3c4d50;
+  font-size: 16.5px;
+}
+
+.sheet__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.sheet__pages {
+  padding: 13px 16px 14px;
+  border: 3px solid var(--outline);
+  border-radius: 14px;
+  background: var(--paper);
+}
+
+.sheet__pages h4 {
+  margin-bottom: 8px;
+  font: 400 19px/1.15 var(--display);
+}
+
+.sheet__pages ul {
+  display: grid;
+  gap: 6px;
+}
+
+.sheet__pages li {
+  display: grid;
+  grid-template-columns: 66px 1fr;
+  gap: 10px;
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.34;
+}
+
+.sheet__pages a {
+  font-weight: 850;
+}
+
+.sheet__pages p {
+  margin-top: 9px;
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.sheet__truth {
+  grid-column: 2 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 22px;
+  padding-top: 15px;
+  border-top: 3px solid rgb(8 33 46 / 0.22);
+}
+
+.sheet__truth dt {
+  font: 400 17px/1.2 var(--display);
+}
+
+.sheet__truth dd {
+  margin-top: 3px;
+  color: #3c4d50;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.38;
+  text-wrap: pretty;
+}
+
+@media (max-width: 1059.98px) {
+  .hunt {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sheets__row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sheet--real {
+    grid-template-columns: 120px minmax(0, 1fr);
+  }
+
+  .sheet--real .sheet__art {
+    grid-row: 1;
+    border-radius: 16px 0 18px 0;
+    border-bottom: 3px solid var(--outline);
+    margin-bottom: 0;
+  }
+
+  .sheet__pages,
+  .sheet__truth {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 599.98px) {
+  .hunt,
+  .sheet__truth {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hunt li {
+    padding-block: 11px 12px;
+  }
+
+  .sheet {
+    grid-template-columns: 88px minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .sheet--real .sheet__part {
+    font-size: 27px;
+  }
+}

@@ -60,11 +60,17 @@ export function Bubble({ trip, story, phase, item, blind, sealed, onSuggest, onC
       <p aria-live="polite">{showWhy ? story.rule : text}</p>
       {(done || (!blind && !sealed && story.suggestions.length > 0 && story.tone === 'bad')) && !sealed && (
         <div className="bubble__foot">
-          {story.suggestions.slice(0, 2).map((s) => (
-            <button key={s.label} type="button" className="chip" onClick={() => onSuggest(s)}>
-              {s.label}
-            </button>
-          ))}
+          {story.suggestions.slice(0, 2).map((s) =>
+            s.href ? (
+              <a key={s.label} className="chip" href={s.href} target="_blank" rel="noopener noreferrer">
+                <Icon name="file" size={13} /> {s.label}
+              </a>
+            ) : (
+              <button key={s.label} type="button" className="chip" onClick={() => onSuggest(s)}>
+                {s.label}
+              </button>
+            ),
+          )}
           {done && story.rule && (
             <button type="button" className="chip chip--why" aria-pressed={!!showWhy} onClick={() => setWhy(showWhy ? null : trip)}>
               {showWhy ? 'Back' : 'The rule'}

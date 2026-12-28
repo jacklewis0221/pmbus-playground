@@ -77,5 +77,37 @@ describe('data sheet hunt', () => {
     expect((0x97 & 0x1f) - 32).toBe(-9);
     expect((0x019a / 512).toFixed(2)).toBe('0.80');
     expect(decodeLinear11(0x007d).value).toBe(125);
+    // The plan tells students to check these three by asking the chip.
+    expect([0x20, 0x21, 0x51].map((cmd) => go({ addr: 0x24, cmd }).reply)).toEqual([[0x97], [0x9a, 0x01], [0x7d, 0x00]]);
+  });
+});
+
+describe('the Data sheet line', () => {
+  const ti = (cmd: number, world = createWorld()) => go({ addr: 0x24, cmd }, world);
+  const tell = (cmd: number, value: number, world = createWorld()) => go({ addr: 0x24, dir: 'tell', cmd, value }, world).after;
+
+  it('13 and 14: CD 34 and 9A 01', () => {
+    expect(go({ addr: 0x5b, cmd: 0x21 }).reply).toEqual([0xcd, 0x34]);
+    expect(ti(0x21).reply).toEqual([0x9a, 0x01]);
+  });
+
+  it('15: 0.801 V times 20 A, because there is no READ_POUT', () => {
+    expect(ti(0x96).result).toBe('bad-command');
+    expect(board(ti(0x8b))).toBe('0.801 V');
+    expect(board(ti(0x8c))).toBe('20 A');
+    expect((0.801 * 20).toFixed(0)).toBe('16');
+  });
+
+  it('16: 589 counts are 115%, and 115% of 0.80 V is 0.92 V', () => {
+    expect(ti(0x40).reply).toEqual([0x4d, 0x02]);
+    expect(Math.round((589 / 512) * 100)).toBe(115);
+    expect(((589 / 512) * (410 / 512)).toFixed(2)).toBe('0.92');
+  });
+
+  it('17 and 18: 1F puts OPERATION in charge, and C820 then reaches 1.8 V', () => {
+    expect(ti(0x02).reply).toEqual([0x17]);
+    const asked = tell(0x21, 922);
+    expect(board(ti(0x8b, asked))).toBe('1.40 V');
+    expect(board(ti(0x8b, tell(0x01, 0x80, tell(0x29, 0xc820, tell(0x02, 0x1f, asked)))))).toBe('1.801 V');
   });
 });

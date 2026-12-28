@@ -3,14 +3,17 @@
 // consequences applied, so the same call can power a preview or the real thing.
 
 import { crc8 } from './bits.ts';
-import { shapeOf } from './commands.ts';
+import { shapeOf, type Shape } from './commands.ts';
 import {
   applyWrite,
+  blockOf,
+  canAnswer,
   judge,
   readRegister,
   supports,
   type Effect,
 } from './device.ts';
+import { TI, tiLength } from './tps546d24a.ts';
 import {
   alerting,
   chipAt,
@@ -121,13 +124,27 @@ interface Planned {
   part: Part;
 }
 
+/**
+ * How many data bytes the host plans to send or read. The PMBus table settles
+ * most commands. Whoever writes the code for a real chip takes the rest, such as
+ * the length of a block or of a maker's own command, from its data sheet.
+ */
+export function shapeFor(w: World, addr: number, cmd: number, dir: Message['dir']): Shape {
+  const row = addr === w.ti.address ? TI[cmd] : undefined;
+  if (!row || row.kind === 'mask' || row.kind === 'send') return shapeOf(cmd, dir);
+  return { kind: row.kind === 'block' ? 'block' : 'fixed', bytes: tiLength(cmd) };
+}
+
 /** Bytes the host intends to write after the command. */
-function payload(msg: Message): Planned[] {
-  const shape = shapeOf(msg.cmd, 'tell');
+function payload(w: World, msg: Message): Planned[] {
+  const shape = shapeFor(w, msg.addr, msg.cmd, 'tell');
   const out: Planned[] = [];
   if (shape.kind === 'block') {
-    out.push({ role: 'count', value: 1, part: 'only' });
-    out.push({ role: 'data', value: msg.value & 0xff, part: 'only' });
+    // The levers set the first byte. The others go out as they are, because a block write replaces them all.
+    const chip = chipAt(w, msg.addr);
+    const now = chip ? blockOf(w, chip, msg.cmd) : [];
+    out.push({ role: 'count', value: shape.bytes, part: 'only' });
+    for (let i = 0; i < shape.bytes; i++) out.push({ role: 'data', value: i ? (now[i] ?? 0) : msg.value & 0xff, part: shape.bytes === 1 ? 'only' : i });
   } else {
     for (let i = 0; i < shape.bytes; i++) {
       out.push({
@@ -143,30 +160,30 @@ function payload(msg: Message): Planned[] {
 }
 
 /** The whole trip as the host pictures it before anything goes wrong. */
-export function planTrip(msg: Message): Ghost[] {
+export function planTrip(w: World, msg: Message): Ghost[] {
   const host = (role: Role, value: number | null, part: Part = 'only'): Ghost => ({ kind: 'byte', role, driver: 'host', value, part });
   const chip = (role: Role, part: Part): Ghost => ({ kind: 'byte', role, driver: 'chip', value: null, part });
 
   if (msg.rw === 1) {
     if (msg.addr === ALERT_ADDRESS) return [host('addrR', (msg.addr << 1) | 1), chip('alert', 'only')];
-    const n = Math.max(1, Math.min(2, shapeOf(msg.cmd, 'ask').bytes));
+    const n = Math.max(1, Math.min(2, shapeFor(w, msg.addr, msg.cmd, 'ask').bytes));
     return [host('addrR', (msg.addr << 1) | 1), ...Array.from({ length: n }, (_, i) => chip('data', n === 1 ? 'only' : i ? 'high' : 'low'))];
   }
 
   const out: Ghost[] = [host('addrW', msg.addr << 1), host('command', msg.cmd)];
   if (msg.dir === 'tell') {
-    const body = payload(msg);
+    const body = payload(w, msg);
     out.push(...body.map((p) => host(p.role, p.value, p.part)));
     if (msg.pec) out.push(host('pec', crc8([msg.addr << 1, msg.cmd, ...body.map((p) => p.value ?? 0)])));
     return out;
   }
 
-  const shape = shapeOf(msg.cmd, 'ask');
+  const shape = shapeFor(w, msg.addr, msg.cmd, 'ask');
   if (shape.kind === 'query') out.push(host('count', 1), host('data', msg.value & 0xff, 'ask'));
   out.push({ kind: 'restart', driver: 'host', value: null, part: 'only' }, host('addrR', (msg.addr << 1) | 1));
   if (shape.kind !== 'fixed') out.push(chip('count', 'only'));
   const n = Math.max(shape.kind === 'fixed' ? 1 : 0, shape.bytes + msg.extra);
-  for (let i = 0; i < n; i++) out.push(chip('data', i >= shape.bytes ? 'extra' : shape.bytes === 1 ? 'only' : i ? 'high' : 'low'));
+  for (let i = 0; i < n; i++) out.push(chip('data', i >= shape.bytes ? 'extra' : shape.bytes === 1 ? 'only' : shape.kind === 'block' ? i : i ? 'high' : 'low'));
   if (msg.pec) out.push(chip('pec', 'only'));
   return out;
 }
@@ -217,7 +234,7 @@ export function simulate(world: World, msg: Message): Trip {
   const finish = (result: Result): Trip => {
     const travelled = items.length - 1; // everything after START
     event('stop');
-    const ghosts = ['ok', 'alert-found'].includes(result) ? [] : planTrip(msg).slice(travelled);
+    const ghosts = ['ok', 'alert-found'].includes(result) ? [] : planTrip(world, msg).slice(travelled);
     return { msg, items, ghosts, result, chip: chipId, reply, effect, pec, before: world, after: w };
   };
 
@@ -248,7 +265,7 @@ export function simulate(world: World, msg: Message): Trip {
     // Part II, 10.9.1: a chip addressed with "read" first answers all ones.
     raiseCml(chip, 1);
     if (msg.rw === 1) {
-      const n = Math.max(1, Math.min(2, shapeOf(msg.cmd, 'ask').bytes));
+      const n = Math.max(1, Math.min(2, shapeFor(world, msg.addr, msg.cmd, 'ask').bytes));
       for (let i = 0; i < n; i++) {
         const b = put('data', 'chip', 0xff, n === 1 ? 'only' : i ? 'high' : 'low', true);
         if (i < n - 1) ack(b, 'host');
@@ -273,7 +290,7 @@ export function simulate(world: World, msg: Message): Trip {
 
   // --- Telling: the host writes ---------------------------------------------
   if (msg.dir === 'tell') {
-    const body = payload(msg);
+    const body = payload(world, msg);
     const covers = [first.sent, cmd.sent, ...body.map((p) => p.value ?? 0)];
     const check = crc8(covers);
     if (msg.pec) {
@@ -281,14 +298,13 @@ export function simulate(world: World, msg: Message): Trip {
       pec = { covers, expected: check };
     }
 
-    const fixedMode = cmd.wire === 0x20;
-    const want = fixedMode ? 1 : support.writeBytes;
+    const want = support.writeBytes;
     const received: number[] = [];
     let checked = false;
 
     for (const p of body) {
       const item = put(p.role, 'host', p.value ?? 0, p.part);
-      if (!support.write && !fixedMode) {
+      if (!support.write && !support.fixed) {
         raiseCml(chip, 7);
         nack(item, 'chip');
         return finish('read-only');
@@ -326,7 +342,7 @@ export function simulate(world: World, msg: Message): Trip {
   }
 
   // --- Asking: turn the bus around and listen --------------------------------
-  const shape = shapeOf(msg.cmd, 'ask');
+  const shape = shapeFor(world, msg.addr, msg.cmd, 'ask');
   const asked: number[] = [];
   const heard: number[] = [];
   if (shape.kind === 'query') {
@@ -336,6 +352,11 @@ export function simulate(world: World, msg: Message): Trip {
         raiseCml(chip, 7);
         nack(item, 'chip');
         return finish('read-only');
+      }
+      if (role === 'data' && !canAnswer(cmd.wire, item.wire)) {
+        raiseCml(chip, 6);
+        nack(item, 'chip');
+        return finish('bad-data');
       }
       ack(item, 'chip');
       asked.push(item.sent);

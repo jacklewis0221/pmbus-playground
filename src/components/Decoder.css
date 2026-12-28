@@ -396,3 +396,11 @@
   font-size: 16px;
   font-weight: 600;
 }
+
+.fields__list--wide {
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+}
+
+.fields__list--wide dt {
+  font-size: 16px;
+}

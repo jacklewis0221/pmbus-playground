@@ -10,6 +10,10 @@ const extra = `
 .slip b { color: #ab3621; }
 .ans { color: #064f51; font-weight: 800; }
 h1 { margin-top: 10pt; }
+.last { margin-top: 2pt; font-size: 10pt; line-height: 1.32; }
+.last td { padding: 3.4pt 7pt; }
+.last td:first-child { font-weight: 800; }
+.last td:last-child { color: #3e5a63; }
 `;
 const slip = (text) => `<p class="slip"><b>If you see:</b> ${text}</p>`;
 
@@ -63,20 +67,30 @@ ${q('✓', 'Exit ticket', '', `
 const TI = 'https://www.ti.com/lit/ds/symlink/tps546d24a.pdf';
 const three = `
 <h1>Data sheet hunt</h1>
-<p style="margin-top:5pt">For the 75-minute college lab. All five answers are in the ${link(TI, 'TI TPS546D24A data sheet')}, revised November 2020.</p>
-<div class="stack" style="justify-content:flex-start; gap:17pt">
+<p style="margin-top:5pt">All five answers are in the ${link(TI, 'TI TPS546D24A data sheet')}, revised November 2020.</p>
+<div class="stack">
 ${q(1, 'Which addresses can it have, and what sets them?', 'Section 7.3.23', `
   <p><span class="ans">0x10 to 0x2F.</span> A resistor on the ADRSEL pin picks one. That gives 32 different addresses.</p>`)}
 ${q(2, 'VOUT_MODE starts as 97. What is one count worth?', 'Table 7-6 and section 7.6.18', `
   <div class="row">${bits({ value: 0x97, places: 'number' })}</div>
-  <p class="gap">Bit 7 is 1: margins and limits are given relative to the output voltage. Bits 6 and 5 are 00: linear format. Bits 4 to 0 are 10111, which is 23 − 32 = −9. One count is 2<sup>−9</sup> V, or <span class="ans">1/512 V</span>: the same ruler as the regulator in the playground.</p>`)}
+  <p class="gap">Bit 7 is 1: margins and limits are given relative to the output voltage. Bits 6 and 5 are 00: linear format. Bits 4 to 0 are 10111, which is 23 − 32 = −9. One count is 2<sup>−9</sup> V, or <span class="ans">1/512 V</span>: the same ruler as REG2 in the playground.</p>`)}
 ${q(3, 'VOUT_COMMAND starts as 019A. How many volts is that?', 'Table 7-6', `
   <p>0x019A is 256 + 128 + 16 + 8 + 2 = 410, and 410 ÷ 512 = <span class="ans">0.80 V</span>. On a real board the VSEL pin can set a different starting value.</p>`)}
 ${q(4, 'OT_WARN_LIMIT starts as 007D. How hot is that?', 'Table 7-6 and section 7.6.44', `
   <p>This one is LINEAR11. The first five bits are 00000, so the exponent is 0. The count is 0x7D, or 125. That makes <span class="ans">125 °C</span>.</p>`)}
 ${q(5, 'How fast can the bus run?', 'Section 7.3.24', `
-  <p><span class="ans">100 kHz, 400 kHz or 1 MHz.</span> Compare that with the times shown under “On the wire” in the playground.</p>`)}
-<div class="note"><b>Where these answers come from.</b> The worksheet answers were checked against the simulator, and an automatic test in the project repeats that check. The data sheet answers were read from the document linked here: ${link(TI)}</div>
+  <p><span class="ans">100 kHz, 400 kHz or 1 MHz.</span> Compare that with the times under “On the wire”.</p>`)}
+<div><h2>The Data sheet line</h2>
+<table class="last">
+<tr><th style="width:180pt">Mission</th><th>Answer</th><th style="width:122pt">Where it says so</th></tr>
+<tr><td>13. Look it up first</td><td><span class="ans m">CD 34</span>, which is 3.30 V</td><td>LITE1 data sheet</td></tr>
+<tr><td>14. Meet a real chip</td><td>Address <span class="ans m">24</span>, then <span class="ans m">9A 01</span></td><td>TI pages 43 and 36</td></tr>
+<tr><td>15. Not on the list</td><td>No READ_POUT. 0.801 V × 20 A is about <span class="ans">16 W</span></td><td>TI page 37</td></tr>
+<tr><td>16. Volts or percent?</td><td>115% (589 ÷ 512) of 0.80 V is <span class="ans">0.92 V</span></td><td>TI page 65, bit 7</td></tr>
+<tr><td>17. The switch that does nothing</td><td>ON_OFF_CONFIG (02) from 17 to <span class="ans m">1F</span></td><td>TI pages 48 and 50</td></tr>
+<tr><td>18. Stuck at 1.4 volts</td><td>02 = <span class="ans m">1F</span>, then 29 = <span class="ans m">C820</span>, then 01 = <span class="ans m">80</span></td><td>TI pages 50, 68 and 74</td></tr>
+</table></div>
+<p class="slip" style="border-color:#006e68;background:#eef4f2"><b style="color:#006e68">How this was checked:</b> an automatic test compares the worksheet and mission answers with the simulator, and the simulated TI chip with Table 7-6 of ${link(TI)}. The 20 A in mission 15 is made up.</p>
 </div>`;
 
 export default page('Answer key: Talking to chips', [sheet('Answer key', 1, 3, one), sheet('Answer key', 2, 3, two), sheet('Answer key', 3, 3, three)], extra);

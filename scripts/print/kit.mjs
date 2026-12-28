@@ -8,6 +8,8 @@ const root = fileURLToPath(new URL('../../', import.meta.url));
 const data = (path, type) => `data:${type};base64,${readFileSync(root + path).toString('base64')}`;
 const font = (path) => `url(${data(`node_modules/${path}`, 'font/woff2')}) format('woff2')`;
 const art = (name) => data(`scripts/print/${name}.webp`, 'image/webp');
+/** A building from the town. */
+export const picture = (name) => data(`src/assets/art/${name}.webp`, 'image/webp');
 
 export const SITE = 'https://jacklewis0221.github.io/pmbus-playground/';
 export const link = (url, text = url) => `<a href="${url}">${text}</a>`;

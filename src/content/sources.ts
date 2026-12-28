@@ -12,7 +12,7 @@ export const SOURCES: readonly Source[] = [
   { name: 'NXP UM10204, the I²C manual', url: 'https://www.nxp.com/docs/en/user-guide/UM10204.pdf', used: 'START, STOP, the ninth beat and open-drain wires' },
   { name: 'Analog Devices LTC3880', url: 'https://www.analog.com/media/en/technical-documentation/data-sheets/ltc3880-3880-1.pdf', used: 'what a read returns when PAGE is FF' },
   { name: 'Maxim MAX34440', url: 'https://www.farnell.com/datasheets/2095322.pdf', used: 'how a locked setting behaves' },
-  { name: 'TI TPS546D24A', url: 'https://www.ti.com/lit/ds/symlink/tps546d24a.pdf', used: 'the flag for writing to a read-only command' },
+  { name: 'TI TPS546D24A', url: 'https://www.ti.com/lit/ds/symlink/tps546d24a.pdf', used: 'everything about the fourth chip, and the flag for writing to a read-only command' },
   { name: 'smbus2', url: 'https://smbus2.readthedocs.io/en/latest/operations.html', used: 'the Python code' },
   { name: 'Linux i2c-dev', url: 'https://docs.kernel.org/i2c/dev-interface.html', used: 'the C and C++ code' },
   { name: '.NET System.Device.I2c', url: 'https://learn.microsoft.com/en-us/dotnet/api/system.device.i2c.i2cdevice', used: 'the C# code' },

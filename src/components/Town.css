@@ -178,17 +178,17 @@
 .rotor {
   position: absolute;
   left: 50%;
-  bottom: calc(127 * var(--px));
-  width: calc(116 * var(--px));
-  height: calc(116 * var(--px));
-  margin: 0 0 calc(-58 * var(--px)) calc(-58 * var(--px));
+  bottom: calc(118 * var(--px));
+  width: calc(108 * var(--px));
+  height: calc(108 * var(--px));
+  margin: 0 0 calc(-54 * var(--px)) calc(-54 * var(--px));
   overflow: visible;
 }
 
 .beam {
   position: absolute;
   left: 42.5%;
-  bottom: calc(147 * var(--px));
+  bottom: calc(136 * var(--px));
   width: 0;
   height: 0;
   transition: opacity 700ms;
@@ -216,11 +216,61 @@
   }
 }
 
+/* --- On air --- */
+
+.waves {
+  position: absolute;
+  left: 50%;
+  bottom: calc(126 * var(--px));
+  width: calc(100 * var(--px));
+  height: calc(60 * var(--px));
+  margin-left: calc(-50 * var(--px));
+  overflow: visible;
+  opacity: 0;
+  transition: opacity 500ms;
+  fill: none;
+  stroke: #ffe08a;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.waves[data-on] {
+  opacity: 1;
+}
+
+.waves__edge {
+  stroke: var(--outline);
+  stroke-width: 6.5;
+}
+
+.waves g {
+  animation: wave 2.4s ease-in-out infinite;
+}
+
+.waves g:nth-child(2) {
+  animation-delay: 0.3s;
+}
+
+.waves g:nth-child(3) {
+  animation-delay: 0.6s;
+}
+
+@keyframes wave {
+  0%,
+  70%,
+  100% {
+    opacity: 0.25;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+
 /* --- An address nobody owns --- */
 
 .nobody {
   position: absolute;
-  left: calc(552 * var(--px));
+  left: calc(522 * var(--px));
   bottom: calc(112 * var(--px));
   width: calc(236 * var(--px));
   opacity: 0;

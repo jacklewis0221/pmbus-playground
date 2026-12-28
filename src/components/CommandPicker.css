@@ -68,11 +68,40 @@
   background: var(--gold-3);
 }
 
+.picker__body {
+  overflow: auto;
+}
+
 .picker__groups {
   columns: 5 205px;
   column-gap: 14px;
   padding: 16px 18px 22px;
-  overflow: auto;
+}
+
+.picker__real {
+  margin: 16px 18px 0;
+  padding: 10px 14px;
+  border: 2px solid var(--outline);
+  border-radius: 12px;
+  background: var(--mint);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.picker__more {
+  margin: 0 18px 18px;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+}
+
+.picker__more summary {
+  padding: 10px 14px;
+  font: 400 19px/1.2 var(--display);
+  cursor: pointer;
+}
+
+.picker__more .picker__groups {
+  padding: 4px 8px 10px;
 }
 
 .picker__groups section {

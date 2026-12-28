@@ -4,7 +4,8 @@
 import { TABLE_31, type Transfer } from './table31.ts';
 
 export type Format =
-  | 'volts' // ULINEAR16, scaled by VOUT_MODE
+  | 'volts' // ULINEAR16, scaled by VOUT_MODE. Margins and limits may be shares of VOUT_COMMAND instead.
+  | 'nudge' // SLINEAR16, the same with a sign
   | 'linear11'
   | 'flags'
   | 'text'
@@ -16,9 +17,15 @@ export type Format =
   | 'revision'
   | 'query'
   | 'fanconfig'
+  | 'onoff'
+  | 'phase'
+  | 'response'
+  | 'mask'
+  | 'parts' // a block with several things in it
+  | 'own' // a maker's own layout, left to its data sheet
   | 'none';
 
-export type Unit = 'V' | 'A' | 'W' | '°C' | 'rpm';
+export type Unit = 'V' | 'A' | 'W' | '°C' | 'rpm' | 'kHz' | 'ms' | 'mV/µs' | '×';
 
 export type Group = 'measure' | 'control' | 'alarms' | 'limits' | 'identity';
 
@@ -84,15 +91,73 @@ export const KNOWN: readonly CommandInfo[] = [
   c(0x58, 'linear11', 'limits', { ask: 'Warn when the supply drops below?', tell: 'Set the low-supply warning', unit: 'V' }),
   c(0x59, 'linear11', 'limits', { ask: 'Shut down when the supply drops below?', tell: 'Set the low-supply shutdown', unit: 'V' }),
 
-  c(0x99, 'text', 'identity', { ask: 'Who made you?', featured: true }),
-  c(0x9a, 'text', 'identity', { ask: 'What model are you?' }),
+  c(0x99, 'text', 'identity', { ask: 'Who made you?', tell: 'Write the maker’s name', featured: true }),
+  c(0x9a, 'text', 'identity', { ask: 'What model are you?', tell: 'Write the model name' }),
   c(0x98, 'revision', 'identity', { ask: 'Which PMBus version do you speak?' }),
   c(0x19, 'capability', 'identity', { ask: 'What can you do?', featured: true }),
   c(0x20, 'mode', 'identity', { ask: 'Which ruler do you use for volts?', tell: 'Change the voltage ruler', featured: true }),
   c(0x1a, 'query', 'identity', { ask: 'Do you know this command?', featured: true }),
 ];
 
-const byCode = new Map(KNOWN.map((k) => [k.code, k]));
+/**
+ * More commands, for the TPS546D24A. The page never says which of all these the
+ * real chip knows: that is what Table 7-6 of its data sheet is for.
+ */
+export const MORE: readonly CommandInfo[] = [
+  c(0x02, 'onoff', 'control', { ask: 'What may switch the output on?', tell: 'Choose what may switch it on' }),
+  c(0x04, 'phase', 'control', { ask: 'Which phase is selected?', tell: 'Choose a phase' }),
+  c(0x15, 'none', 'control', { tell: 'Save the settings for good' }),
+  c(0x16, 'none', 'control', { tell: 'Go back to the saved settings' }),
+  c(0x22, 'nudge', 'control', { ask: 'How far is the voltage nudged?', tell: 'Nudge the output voltage', unit: 'V' }),
+  c(0x27, 'linear11', 'control', { ask: 'How fast may the voltage change?', tell: 'Set how fast the voltage changes', unit: 'mV/µs' }),
+  c(0x29, 'linear11', 'control', { ask: 'How far is the output scaled down inside?', tell: 'Set the scale used inside', unit: '×' }),
+  c(0x33, 'linear11', 'control', { ask: 'How often do you switch?', tell: 'Set the switching frequency', unit: 'kHz' }),
+  c(0x37, 'own', 'control', { ask: 'Where are you in the group?', tell: 'Set the place in the group' }),
+  c(0x38, 'linear11', 'control', { ask: 'How are current readings scaled?', tell: 'Scale the current readings', unit: '×' }),
+  c(0x39, 'linear11', 'control', { ask: 'How are current readings shifted?', tell: 'Shift the current readings', unit: 'A' }),
+  c(0x60, 'linear11', 'control', { ask: 'How long do you wait to switch on?', tell: 'Set the wait before switching on', unit: 'ms' }),
+  c(0x61, 'linear11', 'control', { ask: 'How long does the voltage take to rise?', tell: 'Set how long the rise takes', unit: 'ms' }),
+  c(0x64, 'linear11', 'control', { ask: 'How long do you wait to switch off?', tell: 'Set the wait before switching off', unit: 'ms' }),
+  c(0x65, 'linear11', 'control', { ask: 'How long does the voltage take to fall?', tell: 'Set how long the fall takes', unit: 'ms' }),
+
+  c(0x1b, 'mask', 'alarms', { ask: 'Which flags may not ring the bell?', tell: 'Stop a flag from ringing the bell' }),
+  c(0x7f, 'flags', 'alarms', { ask: 'Were you the first to ring?', tell: 'Clear the first-to-ring flag' }),
+  c(0x80, 'flags', 'alarms', { ask: 'Any trouble of your own kind?', tell: 'Clear the maker’s flags' }),
+
+  c(0x2b, 'volts', 'limits', { ask: 'What is the lowest voltage allowed?', tell: 'Set the lowest voltage allowed', unit: 'V' }),
+  c(0x35, 'linear11', 'limits', { ask: 'How much supply do you need to start?', tell: 'Set the supply it needs to start', unit: 'V' }),
+  c(0x36, 'linear11', 'limits', { ask: 'Below what supply do you stop?', tell: 'Set the supply where it stops', unit: 'V' }),
+  c(0x41, 'response', 'limits', { ask: 'What do you do about high voltage?', tell: 'Choose what high voltage does' }),
+  c(0x45, 'response', 'limits', { ask: 'What do you do about low voltage?', tell: 'Choose what low voltage does' }),
+  c(0x47, 'response', 'limits', { ask: 'What do you do about high current?', tell: 'Choose what high current does' }),
+  c(0x50, 'response', 'limits', { ask: 'What do you do about heat?', tell: 'Choose what heat does' }),
+  c(0x55, 'linear11', 'limits', { ask: 'Act above what supply?', tell: 'Set the high-supply limit', unit: 'V' }),
+  c(0x56, 'response', 'limits', { ask: 'What do you do about high supply?', tell: 'Choose what high supply does' }),
+  c(0x62, 'linear11', 'limits', { ask: 'How slow may the rise be?', tell: 'Set the slowest rise allowed', unit: 'ms' }),
+  c(0x63, 'response', 'limits', { ask: 'What do you do about a slow rise?', tell: 'Choose what a slow rise does' }),
+
+  c(0x9b, 'text', 'identity', { ask: 'Which version are you?', tell: 'Write the version' }),
+  c(0x9e, 'text', 'identity', { ask: 'What is your serial number?', tell: 'Write the serial number' }),
+  c(0xad, 'parts', 'identity', { ask: 'Which part is inside?' }),
+  c(0xae, 'own', 'identity', { ask: 'Which version of that part?' }),
+  c(0xb1, 'own', 'identity', { ask: 'What is in USER_DATA_01?', tell: 'Write USER_DATA_01' }),
+  c(0xb5, 'own', 'identity', { ask: 'What is in USER_DATA_05?', tell: 'Write USER_DATA_05' }),
+  c(0xd0, 'own', 'identity', { ask: 'What is in code D0?', tell: 'Write code D0' }),
+  c(0xda, 'parts', 'measure', { ask: 'What is in code DA?' }),
+  c(0xdb, 'parts', 'alarms', { ask: 'What is in code DB?' }),
+  c(0xdc, 'own', 'alarms', { ask: 'What is in code DC?', tell: 'Write code DC' }),
+  c(0xe4, 'own', 'identity', { ask: 'What is in code E4?', tell: 'Write code E4' }),
+  c(0xec, 'own', 'identity', { ask: 'What is in code EC?', tell: 'Write code EC' }),
+  c(0xed, 'own', 'identity', { ask: 'What is in code ED?', tell: 'Write code ED' }),
+  c(0xee, 'own', 'identity', { ask: 'What is in code EE?', tell: 'Write code EE' }),
+  c(0xef, 'own', 'identity', { ask: 'What is in code EF?', tell: 'Write code EF' }),
+  c(0xf0, 'own', 'identity', { ask: 'What is in code F0?' }),
+  c(0xf1, 'own', 'identity', { ask: 'What is in code F1?', tell: 'Write code F1' }),
+  c(0xfc, 'own', 'identity', { ask: 'What is in code FC?', tell: 'Write code FC' }),
+  c(0xfd, 'text', 'identity', { ask: 'What is in code FD?', tell: 'Write code FD' }),
+];
+
+const byCode = new Map([...KNOWN, ...MORE].map((k) => [k.code, k]));
 
 export const infoFor = (code: number): CommandInfo | undefined => byCode.get(code);
 
@@ -136,7 +201,7 @@ const sizeOf = (t: Transfer): Shape | null => {
 export function shapeOf(code: number, dir: 'ask' | 'tell'): Shape {
   const [, write, read] = TABLE_31[code];
   if (dir === 'ask') {
-    if (code === 0x1a) return { kind: 'query', bytes: 1 };
+    if (code === 0x1a || code === 0x1b) return { kind: 'query', bytes: 1 };
     return sizeOf(read) ?? (read === 'call' ? { kind: 'block', bytes: 1 } : null) ?? widen(sizeOf(write));
   }
   return sizeOf(write) ?? widen(sizeOf(read));
@@ -234,6 +299,27 @@ export const FLAGS: Readonly<Record<number, readonly Flag[]>> = {
     f(1, 'OTHER_COMM', 'some other communication fault', { full: 'some other talking trouble, such as reading too much' }),
     f(0, 'OTHER_LOGIC', 'some other memory or logic fault'),
   ],
+  // The next two follow pages 114 and 115 of TI's data sheet. The rest of the first belongs to the spec.
+  0x7f: [
+    f(7, 'reserved', 'not used'),
+    f(6, 'reserved', 'not used'),
+    f(5, 'INPUT_A_FUSE', 'input A fuse or breaker'),
+    f(4, 'INPUT_B_FUSE', 'input B fuse or breaker'),
+    f(3, 'INPUT_A_ORING', 'input A OR-ing device'),
+    f(2, 'INPUT_B_ORING', 'input B OR-ing device'),
+    f(1, 'OUTPUT_ORING', 'output OR-ing device'),
+    f(0, 'FIRST_TO_ALERT', 'this chip rang the bell first'),
+  ],
+  0x80: [
+    f(7, 'POR', 'something was wrong at power-on'),
+    f(6, 'SELF', 'still checking itself'),
+    f(5, 'reserved', 'not used'),
+    f(4, 'reserved', 'not used'),
+    f(3, 'RESET', 'the output voltage was reset'),
+    f(2, 'BCX', 'trouble talking to a partner chip'),
+    f(1, 'SYNC', 'trouble with the shared clock'),
+    f(0, 'reserved', 'not used'),
+  ],
   0x81: [
     f(7, 'FAN_1_FAULT', 'fan 1 has stopped', { full: 'fan 1 was told to spin and has stopped' }),
     f(6, 'FAN_2_FAULT', 'fan 2 has stopped'),
@@ -282,6 +368,37 @@ export const PRESETS: Readonly<Record<number, readonly Preset[]>> = {
   0x7e: [{ value: 0xff, label: 'Clear all eight' }],
   0x81: [{ value: 0xff, label: 'Clear all eight' }],
 };
+
+const RESPONSES: readonly Preset[] = [
+  { value: 0x00, label: 'Carry on' },
+  { value: 0x80, label: 'Stay off' },
+  { value: 0xb8, label: 'Keep trying' },
+];
+
+/** The same, for the real chip, whose registers offer other choices. */
+const TI_PRESETS: Readonly<Record<number, readonly Preset[]>> = {
+  0x02: [
+    { value: 0x17, label: 'Pin only' },
+    { value: 0x1b, label: 'OPERATION only' },
+    { value: 0x1f, label: 'Both' },
+  ],
+  0x04: [{ value: 0xff, label: 'All phases' }],
+  0x20: [
+    { value: 0x97, label: 'Shares, ÷ 512' },
+    { value: 0x17, label: 'Volts, ÷ 512' },
+    { value: 0x94, label: 'Shares, ÷ 4096' },
+  ],
+  0x41: RESPONSES,
+  0x45: RESPONSES,
+  0x47: RESPONSES,
+  0x50: RESPONSES,
+  0x56: RESPONSES,
+  0x63: RESPONSES,
+  0x7f: [{ value: 0xff, label: 'Clear all eight' }],
+  0x80: [{ value: 0xff, label: 'Clear all eight' }],
+};
+
+export const presetsFor = (code: number, real: boolean): readonly Preset[] | undefined => (real ? TI_PRESETS[code] : undefined) ?? PRESETS[code];
 
 /** Reserved seven-bit addresses worth explaining when a student lands on one. */
 export function addressNote(addr: number): string | null {

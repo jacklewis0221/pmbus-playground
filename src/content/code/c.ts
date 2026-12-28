@@ -3,7 +3,7 @@
 // transfer is built by hand.
 
 import { hexWord } from '../../engine/bits.ts';
-import { at, CLEAN, constants, contents, lines, outgoing, remark, SUM, unsized, WRONG, type Job } from './job.ts';
+import { at, blockData, byHand, CLEAN, constants, contents, isQuery, lines, outgoing, remark, SUM, unsized, WRONG, type Job } from './job.ts';
 
 const say = (code: string, comment: string): string[] => remark(code, comment, 43, ['/*', ' */']);
 
@@ -76,7 +76,7 @@ function partFor(j: Job): Part {
     case 'tell':
       return j.off ? tellByHand(j) : tell(j);
     case 'ask':
-      if (j.off || j.reading === 'query' || j.shape.bytes > 2) return askByHand(j);
+      if (byHand(j)) return askByHand(j);
       return j.shape.kind === 'block' ? askBlock(j) : ask(j);
   }
 }
@@ -88,7 +88,7 @@ function tell(j: Job): Part {
   const { shape, value } = j;
   const call =
     shape.kind === 'send' ? `i2c_smbus_write_byte(bus, ${j.name})`
-    : shape.kind === 'block' ? `i2c_smbus_write_block_data(bus, ${j.name}, 1, (uint8_t[]){ ${at(value & 0xff)} })`
+    : shape.kind === 'block' ? `i2c_smbus_write_block_data(bus, ${j.name}, ${blockData(j).length}, (uint8_t[]){ ${blockData(j).join(', ')} })`
     : j.volts !== null ? `i2c_smbus_write_word_data(bus, ${j.name}, lround(volts * ${j.perVolt}))`
     : shape.bytes > 1 ? `i2c_smbus_write_word_data(bus, ${j.name}, 0x${hexWord(value)})`
     : `i2c_smbus_write_byte_data(bus, ${j.name}, ${at(value & 0xff)})`;
@@ -100,6 +100,7 @@ function ask(j: Job): Part {
   const linear = j.reading === 'linear11';
   const show =
     j.reading === 'volts' ? `    printf("%.3f V\\n", raw / ${j.perVolt}.0);   /* VOUT_MODE ${at(j.mode)} */`
+    : j.reading === 'share' ? `    printf("%.1f%% of VOUT_COMMAND\\n", raw * 100.0 / ${j.perVolt});   /* VOUT_MODE ${at(j.mode)} */`
     : linear ? `    printf("%g ${j.unit}\\n", linear11(raw));`
     : `    printf("0x%0${bytes * 2}X\\n", (unsigned)raw);`;
   return {
@@ -154,7 +155,7 @@ function tellByHand(j: Job): Part {
 
 function askByHand(j: Job): Part {
   const query = j.reading === 'query';
-  const show = query ? ['    puts(in[1] & 0x80 ? "supported" : "not supported");'] : SHOW_HEX;
+  const show = !query ? SHOW_HEX : isQuery(j) ? ['    puts(in[1] & 0x80 ? "supported" : "not supported");'] : ['    printf("mask 0x%02X\\n", in[1]);'];
   const checked = j.pec ? check(j, 'sizeof in') : [];
   return {
     body: [

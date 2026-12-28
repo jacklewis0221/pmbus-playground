@@ -406,7 +406,7 @@ describe('robustness', () => {
     const worlds = [createWorld(), setTrouble(createWorld(), { climate: 'hot', overload: true, brownout: true, jam: true })];
     let n = 0;
     for (const w of worlds) {
-      for (const addr of [0x58, 0x5a, 0x5b, 0x0c, 0x00, 0x7f]) {
+      for (const addr of [0x58, 0x5a, 0x5b, 0x24, 0x0c, 0x00, 0x7f]) {
         for (let cmd = 0; cmd < 256; cmd++) {
           for (const dir of ['ask', 'tell'] as const) {
             for (const pec of [false, true]) {
@@ -420,6 +420,6 @@ describe('robustness', () => {
         }
       }
     }
-    expect(n).toBe(2 * 6 * 256 * 2 * 2 * 3);
+    expect(n).toBe(2 * 7 * 256 * 2 * 2 * 3);
   });
 });

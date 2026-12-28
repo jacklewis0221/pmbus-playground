@@ -1,7 +1,7 @@
 // C++20 straight on the Linux bus driver, with no library in between. The class
 // owns the open bus and closes it by itself, so main() holds only the message.
 
-import { at, CLEAN, constants, contents, lines, outgoing, remark, sending, SUM, TRIM, unsized, WRONG, type Job } from './job.ts';
+import { at, CLEAN, constants, contents, isQuery, lines, outgoing, remark, sending, SUM, TRIM, unsized, WRONG, type Job } from './job.ts';
 
 const say = (code: string, comment: string): string[] => remark(code, comment, 52);
 
@@ -171,12 +171,14 @@ function read(j: Job): string[] {
   switch (j.reading) {
     case 'volts':
       return [...raw, ...say(`        std::printf("%.3f V\\n", raw / ${j.perVolt}.0);`, `from VOUT_MODE ${at(j.mode)}`)];
+    case 'share':
+      return [...raw, ...say(`        std::printf("%.1f%% of VOUT_COMMAND\\n", raw * 100.0 / ${j.perVolt});`, `from VOUT_MODE ${at(j.mode)}`)];
     case 'linear11':
       return [...raw, `        std::printf("%g ${j.unit}\\n", linear11(raw));`];
     case 'number':
       return [...raw, `        std::printf("0x%0${j.shape.bytes * 2}X\\n", raw);`];
     case 'query':
-      return ['        std::puts(reply[1] & 0x80 ? "supported" : "not supported");'];
+      return [isQuery(j) ? '        std::puts(reply[1] & 0x80 ? "supported" : "not supported");' : '        std::printf("mask 0x%02X\\n", reply[1]);'];
     case 'flags':
       return [
         ...raw,

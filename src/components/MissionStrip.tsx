@@ -4,12 +4,14 @@ import { MISSIONS, missionById, missionNumber, nextMission } from '../content/mi
 import type { Action, State } from '../state.ts';
 import { Icon } from './Icon.tsx';
 import { Rich } from './Rich.tsx';
+import { useNarrow } from './hooks.ts';
 import './MissionStrip.css';
 
 /** The ticket between the scene and the console: what to try, and how far along you are. */
 export function MissionStrip({ state, dispatch }: { state: State; dispatch: (a: Action) => void }) {
   const mission = missionById(state.missionId);
   const [guess, setGuess] = useState('');
+  const narrow = useNarrow();
 
   if (!mission)
     return (
@@ -42,7 +44,7 @@ export function MissionStrip({ state, dispatch }: { state: State; dispatch: (a: 
                 Mission {missionNumber(next.id)} <Icon name="next" size={12} />
               </button>
             ) : (
-              <b className="strip__all">All twelve done</b>
+              <b className="strip__all">All eighteen done</b>
             )}
             <button type="button" className="chip chip--why" onClick={() => dispatch({ type: 'dismiss' })}>
               Keep playing
@@ -57,8 +59,11 @@ export function MissionStrip({ state, dispatch }: { state: State; dispatch: (a: 
   const hint = state.hints > 0 ? mission.hints[state.hints - 1] : null;
   const puzzleReady = mission.puzzle && !state.solved && mission.steps.every((s) => state.seen.includes(s.id));
 
+  // Where one row would squeeze the text, the steps go under it.
+  const long = narrow || mission.steps.length > 3 || (mission.sheet !== undefined && mission.steps.length > 1);
+
   return (
-    <section className="strip" aria-label={`Mission ${n}: ${mission.title}`}>
+    <section className="strip" data-long={long || undefined} aria-label={`Mission ${n}: ${mission.title}`}>
       <div className="strip__in">
         <span className="strip__no">
           Mission {n}
@@ -107,6 +112,11 @@ export function MissionStrip({ state, dispatch }: { state: State; dispatch: (a: 
           </ol>
         )}
         <span className="strip__acts">
+          {mission.sheet && (
+            <a className="chip" href={mission.sheet.href} target="_blank" rel="noopener noreferrer">
+              <Icon name="file" size={13} /> {mission.sheet.label}
+            </a>
+          )}
           {!finished && state.hints < mission.hints.length && (
             <button type="button" className="chip" onClick={() => dispatch({ type: 'hint' })}>
               {state.hints ? 'Another hint' : 'Hint'}

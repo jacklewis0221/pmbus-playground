@@ -1,4 +1,6 @@
 .board {
+  /* A little smaller than the rest of the scene, so that four buildings fit beside it. */
+  --px: calc(0.93 * min(100cqh / 336, min(100cqw - 2 * var(--gutter), var(--page)) / 1318));
   --glow: var(--gold-2);
   position: absolute;
   right: 0;

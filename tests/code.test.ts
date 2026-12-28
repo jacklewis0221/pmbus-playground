@@ -17,13 +17,13 @@ for (const cmd of Array.from({ length: 256 }, (_, i) => i))
 describe('the code and the train agree', () => {
   it('on every byte, for every command that gets through', () => {
     let through = 0;
-    for (const addr of [0x5a, 0x5b, 0x58])
+    for (const [addr, mode] of [[0x5a, 0x17], [0x5b, 0x14], [0x58, 0x17], [0x24, 0x97]])
       for (const k of KNOWN)
         for (const m of EVERY.filter((e) => e.cmd === k.code)) {
           const trip = simulate(createWorld(), { ...m, addr });
           const bytes = byteItems(trip);
           if (bytes.some((b) => b.driver === 'host' && !b.ack)) continue; // refused part way
-          const job = jobOf(trip, 0x17);
+          const job = jobOf(trip, mode);
           const sent = bytes.filter((b) => b.driver === 'host' && b.role !== 'addrW' && b.role !== 'addrR');
           const heard = bytes.filter((b) => b.driver !== 'host');
           const check = Number(job.pec);
@@ -31,7 +31,7 @@ describe('the code and the train agree', () => {
           expect([sent.length, heard.length], `${addr} ${k.name}`).toEqual(m.dir === 'ask' ? [job.out.length, job.count + check] : [job.out.length + check, 0]);
           through++;
         }
-    expect(through).toBeGreaterThan(400);
+    expect(through).toBeGreaterThan(700);
   });
 
   it('when the host reads before it asks, and when it answers the bell', () => {
@@ -48,8 +48,8 @@ describe('the code and the train agree', () => {
 describe('every language', () => {
   it('writes something sensible for every message', () => {
     for (const { id, write: say } of LANGUAGES)
-      for (const m of [...EVERY, { ...base, rw: 1 as const }, { ...base, addr: 0x0c, rw: 1 as const }]) {
-        const text = say(jobOf(simulate(createWorld(), m), 0x17));
+      for (const m of [...EVERY, ...EVERY.map((e) => ({ ...e, addr: 0x24 })), { ...base, rw: 1 as const }, { ...base, addr: 0x0c, rw: 1 as const }]) {
+        const text = say(jobOf(simulate(createWorld(), m), m.addr === 0x24 ? 0x97 : 0x17));
         expect(text, `${id} ${m.cmd}`).not.toMatch(/undefined|NaN|\[object|null/);
         for (const [open, close] of ['()', '[]', '{}']) expect(text.split(open).length, `${id} ${m.cmd} ${open}${close}`).toBe(text.split(close).length);
         expect(text.endsWith('\n') && !text.endsWith('\n\n'), `${id} ${m.cmd}`).toBe(true);
@@ -60,6 +60,14 @@ describe('every language', () => {
     for (const { id } of LANGUAGES) expect(write(id, { cmd: 0x1a, value: 0x8b })).toMatch(/QUERY, 1, READ_VOUT/);
     // Asking QUERY about itself must not declare the name twice.
     expect(write('cpp', { cmd: 0x1a, value: 0x1a })).toContain('constexpr Byte CHIP = 0x5A, QUERY = 0x1A;');
+  });
+
+  it('reads the real chip’s limits as shares, not volts', () => {
+    const limit = { addr: 0x24, cmd: 0x40 };
+    for (const { id } of LANGUAGES) {
+      expect(write(id, limit, 0x97)).toMatch(/VOUT_COMMAND/);
+      expect(write(id, { addr: 0x24 }, 0x97)).not.toMatch(/VOUT_COMMAND/);
+    }
   });
 
   it('leaves static out of the code', () => {

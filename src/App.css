@@ -12,7 +12,7 @@
 /* Smaller laptops and most projectors: tighten the console so nothing wraps. */
 @media (min-width: 1180px) and (max-width: 1365.98px) {
   .console__deck {
-    grid-template-columns: minmax(268px, 21fr) minmax(256px, 19fr) minmax(380px, 35fr) minmax(158px, 12fr);
+    grid-template-columns: minmax(312px, 23.5fr) minmax(256px, 19fr) minmax(376px, 33fr) minmax(158px, 12fr);
     gap: 8px;
   }
 
@@ -73,21 +73,6 @@
   }
 }
 
-@media (min-width: 1180px) and (max-width: 1239.98px) {
-  .reply {
-    gap: 8px 4px;
-  }
-
-  .cell {
-    padding-inline: 6px;
-    font-size: 16.5px;
-  }
-
-  .cell--gold {
-    font-size: 19px;
-  }
-}
-
 /* --- Tablets and phones ----------------------------------------------------
    The scene is stacked instead of shrunk: town on the hill, board in the field,
    train in front. The town scrolls away and the board and train stay put, so
@@ -99,7 +84,7 @@
     --keep: 196px;
     --train-px: 0.92px;
     --board-px: 0.88px;
-    --town-px: min(0.86px, calc((100cqw - 330px) / 620));
+    --town-px: min(0.86px, calc((100cqw - 330px) / 642));
     --town-base: 176px;
   }
 
@@ -137,7 +122,7 @@
 
   .town {
     --px: var(--town-px);
-    inset: auto auto calc(var(--town-base) - 112 * var(--px)) calc(-384 * var(--px));
+    inset: auto auto calc(var(--town-base) - 112 * var(--px)) calc(-374 * var(--px));
     height: 0;
   }
 
@@ -297,13 +282,21 @@
   }
 }
 
+@media (max-width: 799.98px) {
+  /* Two and two, rather than three and a wide one. */
+  .quick--chips {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
 @media (max-width: 719.98px) {
   .play {
     --stage-h: 376px;
     --keep: 226px;
     --train-px: 0.84px;
     --board-px: min(0.92px, calc((100cqw - 28px) / 330));
-    --town-px: calc((100cqw - 2 * var(--gutter)) / 608);
+    --town-px: calc((100cqw - 2 * var(--gutter)) / 638);
     --town-base: 262px;
   }
 

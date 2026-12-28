@@ -45,7 +45,7 @@ const one = `
 </table>
 <div class="block glance" style="margin-bottom:0">
   <div><h3>Short on time?</h3><p>Leave out mission 5 and question 3. Keep mission 6: it is the one they remember.</p></div>
-  <div><h3>Ready for more?</h3><p>Question 8, then the Express line, missions 7 to 12.</p></div>
+  <div><h3>Ready for more?</h3><p>Question 8, then the Express line, missions 7 to 12. Then the Data sheet line, 13 to 18: look it up, predict it, check it.</p></div>
 </div>`;
 
 const two = `
@@ -83,19 +83,20 @@ const three = `
 <tr><td>0 to 10</td><td><b>Warm up.</b> Mission 1, then questions 5 and 6 by hand.</td><td>Bytes swapped, and the right count in hex.</td></tr>
 <tr><td>10 to 25</td><td><b>A number with its own ruler.</b> Missions 7 and 8, then question 8.</td><td>Both fields read as two’s complement.</td></tr>
 <tr><td>25 to 48</td><td><b>When it says no.</b> Missions 9 to 12.</td><td>Going from the summary flag to the detail, then to the cause. Reading back after a write.</td></tr>
-<tr><td>48 to 60</td><td><b>Real code.</b> Switch PEC on. Under “The same message in real code”, compare Python or C with C++ or C#. Then check both against the trace in “On the wire”.</td><td>Which call swaps the bytes for you, and where the check byte is worked out.</td></tr>
-<tr><td>60 to 75</td><td><b>Data sheet hunt.</b> Five questions, one real chip.</td><td>Finding a default, then decoding it.</td></tr>
+<tr><td>48 to 60</td><td><b>Real code.</b> With PEC on, compare two languages under “The same message in real code”. Check both against “On the wire”.</td><td>Which call swaps the bytes for you, and where the check byte is worked out.</td></tr>
+<tr><td>60 to 75</td><td><b>Look it up.</b> Missions 13 and 14, then the data sheet hunt below.</td><td>Bytes predicted before they are sent, small end first.</td></tr>
 </table></div>
 <div class="block note"><h3>Data sheet hunt</h3>
-<p style="margin-top:3pt">Open the ${link(TI, 'TI TPS546D24A data sheet')}. The answers are on page 3 of the key.</p>
+<p style="margin-top:3pt">Open the ${link(TI, 'TI TPS546D24A data sheet')} on screen. The radio mast in the playground is this chip, so students can ask it to check answers 2, 3 and 4. All five are on page 3 of the key.</p>
 <ol style="margin-top:4pt">
 <li>1. Which addresses can this chip have, and what sets them?</li>
 <li>2. VOUT_MODE starts as 97. Split it into its fields. What is one count worth?</li>
 <li>3. VOUT_COMMAND starts as 019A. How many volts is that?</li>
 <li>4. OT_WARN_LIMIT starts as 007D. How hot is that?</li>
 <li>5. How fast can the bus run?</li>
-</ol></div>
-<div class="block note"><b>Helping a pair that is stuck.</b> Leave the live preview on, because it shows the result before they send. Each mission has hints. “Step through” sends one car at a time, and tapping any car makes Pip explain it. “See every step” under the reply lays out the sum.</div>
+</ol>
+<p style="margin-top:4pt"><b>For homework or a second class:</b> missions 15 to 18, which stay with this chip. The three made-up chips have one-page data sheets that you can print.</p></div>
+<div class="block note"><b>Helping a pair that is stuck.</b> Leave the live preview on: it shows the result before they send. Every mission has hints. “Step through” sends one car at a time, and “See every step” lays out the sum.</div>
 <div class="block"><h2>Sources</h2><ul class="src">
 <li>PMBus 1.3.1, Part II: ${link('https://pmbus.org/wp-content/uploads/2022/01/PMBus-Specification-Rev-1-3-1-Part-II-20150313.pdf')}</li>
 <li>SMBus 3.3.1: ${link('https://smbus.org/specs/SMBus_3_3_1_20241020.pdf')}</li>

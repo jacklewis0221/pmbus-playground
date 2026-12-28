@@ -1,7 +1,7 @@
 // Words for everything that happens on the line: the arrivals board, what Pip
 // says, why the rules say so, and what to try next.
 
-import { decodeLinear11, formatNumber, formatVolts, hex, hexWord, printable, word } from './bits.ts';
+import { decodeLinear11, exponentOf, formatNumber, formatVolts, hex, hexWord, printable, word } from './bits.ts';
 import { addressNote, infoFor, isReserved, nameOf } from './commands.ts';
 import { boardText, decode, pageName, valueText, type Decode } from './decode.ts';
 import { supports } from './device.ts';
@@ -13,12 +13,17 @@ import {
   type Message,
   type Trip,
 } from './simulate.ts';
+import { LIMITED, limitWords, pageLink, refusal, tiAsked, tiRetrying, tiTold } from './story-ti.ts';
+import { TI, tiPage } from './tps546d24a.ts';
+import { at, boardPlace, cap, chipName, inWords, listed, loadName, placeName, plural } from './words.ts';
 import {
   activeRail,
   amps,
   chipAt,
   chips,
+  heeds,
   isOn,
+  limitAmps,
   railVolts,
   type Chip,
   type PowerChip,
@@ -33,6 +38,8 @@ export interface Suggestion {
   label: string;
   patch?: Partial<Message>;
   trouble?: Partial<Trouble>;
+  /** A page to read instead of a lever to flip. */
+  href?: string;
 }
 
 export interface Story {
@@ -47,38 +54,6 @@ export interface Story {
   suggestions: Suggestion[];
   decode: Decode | null;
 }
-
-const at = (addr: number): string => `0x${hex(addr)}`;
-
-const modeFor = (w: World, addr: number): number => {
-  const c = chipAt(w, addr);
-  return c?.kind === 'power' ? c.mode : 0x17;
-};
-
-/** "the memory rail", "the lighthouse", "the fan tray" */
-export function placeName(chip: Chip): string {
-  if (chip.kind === 'fan') return 'the fan tray';
-  if (chip.id === 'light') return 'the lighthouse';
-  if (chip.page === 0xff) return 'both rails';
-  return `the ${activeRail(chip).name.toLowerCase()} rail`;
-}
-
-/** The chip itself, for things that do not belong to one output. */
-const chipName = (chip: Chip): string =>
-  chip.kind === 'fan' ? 'the fan tray' : chip.id === 'light' ? 'the lighthouse supply' : 'the regulator';
-
-// Each output has its own copy of these. Everything else belongs to the chip.
-const PAGED = new Set([0x01, 0x21, 0x24, 0x25, 0x26, 0x40, 0x42, 0x43, 0x44, 0x46, 0x4a, 0x78, 0x79, 0x7a, 0x7b, 0x8b, 0x8c, 0x96]);
-
-const boardPlace = (chip: Chip, cmd = 0x8b): string => {
-  if (chip.kind === 'fan') return 'FAN TRAY';
-  if (chip.id === 'light') return 'LIGHTHOUSE';
-  if (!PAGED.has(cmd)) return 'REGULATOR';
-  return chip.page === 0xff ? 'BOTH RAILS' : `${activeRail(chip).name.toUpperCase()} RAIL`;
-};
-
-const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
-const inWords = (n: number): string => WORDS[n] ?? String(n);
 
 /** What each limit does, as a statement. */
 const LIMITS: Readonly<Record<number, (v: string, zero: boolean) => string>> = {
@@ -97,10 +72,6 @@ const LIMITS: Readonly<Record<number, (v: string, zero: boolean) => string>> = {
   0x58: (v) => `If the supply drops below ${v}, it raises a warning flag.`,
   0x59: (v) => `If the supply drops below ${v}, it shuts down.`,
 };
-
-const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
-
-const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
 
 export function tellStory(trip: Trip): Story {
   const { msg, result } = trip;
@@ -201,16 +172,25 @@ export function tellStory(trip: Trip): Story {
             ? `${hex(seen)} is a reserved code that no chip should accept. This one answers NACK.`
             : `${cap(chipName(chip!))} does not know ${name}. Most codes are optional, so it just says NACK.`,
         rule: 'PMBus 1.3.1 Part II, 10.9.2: refuse an unsupported command, ignore it, and raise STATUS_CML bit 7.',
-        suggestions: zapped ? [calm, seeCml] : [seeCml, { label: 'Try QUERY first', patch: { dir: 'ask', cmd: 0x1a, value: seen, rw: 0 } }],
+        suggestions: zapped
+          ? [calm, seeCml]
+          : [seeCml, chip?.id === 'ti' ? { label: 'Check Table 7-6', href: tiPage(36) } : { label: 'Try QUERY first', patch: { dir: 'ask', cmd: 0x1a, value: seen, rw: 0 } }],
       });
     }
 
     case 'read-only': {
       const seen = byteItems(trip)[1].wire;
+      if (chip?.id === 'ti' && (seen === 0x20 || seen === 0xec))
+        return story({
+          board: { main: 'REFUSED', sub: 'READ ONLY WHILE ON' },
+          say: `${nameOf(seen)} is frozen while the output is on. Switch the output off, then send this again.`,
+          rule: `TPS546D24A data sheet, page ${seen === 0x20 ? 65 : 138}. A refused write raises STATUS_CML bit 7.`,
+          suggestions: [pageLink(seen), seeCml],
+        });
       return story({
         board: { main: 'REFUSED', sub: 'READ ONLY' },
         say: `You can ask for ${nameOf(seen)}, but you cannot set it. The chip refuses the data.`,
-        rule: 'The spec leaves the exact flag open. This chip raises STATUS_CML bit 7, as TI’s TPS546D24A does.',
+        rule: chip?.id === 'ti' ? 'TI’s data sheet says so on the page of each read-only command: refuse it and raise STATUS_CML bit 7.' : 'The spec leaves the exact flag open. This chip raises STATUS_CML bit 7, as TI’s TPS546D24A does.',
         suggestions: [{ label: 'Ask instead', patch: { dir: 'ask' } }, seeCml],
       });
     }
@@ -233,14 +213,15 @@ export function tellStory(trip: Trip): Story {
         0x20: 'This chip’s voltage ruler is fixed. You can read it, but not change it.',
         0x3b: 'This fan only runs from 0 to 6000 rpm.',
       };
+      const page = chip?.id === 'ti' ? refusal(cmd) : null;
       return story({
         board: { main: 'REFUSED', sub: 'BAD DATA' },
-        say: `${zapped ? 'Static changed the data. ' : ''}${reasons[cmd] ?? 'The chip cannot use that value.'} So: NACK.`,
+        say: `${zapped ? 'Static changed the data. ' : ''}${page?.why ?? reasons[cmd] ?? 'The chip cannot use that value.'} So: NACK.`,
         rule:
           cmd === 0x3b
             ? 'PMBus 1.3.1 Part II, 10.9.4: a chip may refuse a value it cannot reach. It raises STATUS_CML bit 6.'
             : 'PMBus 1.3.1 Part II, 10.9.3: refuse invalid data, ignore the command, and raise STATUS_CML bit 6.',
-        suggestions: zapped ? [calm, seeCml] : [seeCml],
+        suggestions: zapped ? [calm, seeCml] : page ? [page.more, seeCml] : [seeCml],
       });
     }
 
@@ -321,7 +302,7 @@ export function tellStory(trip: Trip): Story {
   return askedStory(trip, story, calm);
 }
 
-const railLimit = (chip: PowerChip): number => activeRail(chip).voutMax * 2 ** (chip.id === 'light' ? -12 : -9);
+const railLimit = (chip: PowerChip, held: 'max' | 'min'): number => activeRail(chip)[held === 'max' ? 'voutMax' : 'voutMin'] * 2 ** exponentOf(chip.mode);
 
 type Make = (s: Partial<Story> & Pick<Story, 'board' | 'say'>) => Story;
 
@@ -333,7 +314,7 @@ function toldStory(trip: Trip, story: Make, readBack: Suggestion, calm: Suggesti
   const cmd = items[1].wire;
   const data = items.filter((i) => i.role === 'data').map((i) => i.wire);
   const place = placeName(chip);
-  const d = decode(cmd, data, chip.kind === 'power' ? chip.mode : 0x17);
+  const d = decode(cmd, data, chip);
   const zapped = wasZapped(trip);
   const zapNote = zapped ? 'Static changed it and nobody noticed. ' : '';
   const willZap = zapped ? 'Static will slip through unnoticed. ' : '';
@@ -354,6 +335,13 @@ function toldStory(trip: Trip, story: Make, readBack: Suggestion, calm: Suggesti
     });
   }
 
+  if (chip.id === 'ti' && after.id === 'ti' && effect) {
+    if (after.rails[0].retrying && !chip.rails[0].retrying) return tiRetrying(story, d);
+    // Static has its own story to tell, and the usual words tell it.
+    const own = zapped ? null : tiTold(effect, cmd, chip, after, d, story);
+    if (own) return own;
+  }
+
   switch (effect?.kind) {
     case 'blocked':
       return story({
@@ -362,7 +350,7 @@ function toldStory(trip: Trip, story: Make, readBack: Suggestion, calm: Suggesti
         mood: 'thinking',
         tease: 'The settings are locked. This chip will ACK every byte and then change nothing.',
         say: 'Every byte got an ACK, yet nothing changed. The settings are locked, and an ACK only means “got it”.',
-        rule: 'The spec does not say how a blocked write should look. This chip stays quiet, as the MAX34440 does.',
+        rule: chip.id === 'ti' ? 'Page 53 of the data sheet lists what each lock level blocks, but not how a blocked write looks. This playground guesses that it stays quiet.' : 'The spec does not say how a blocked write should look. This chip stays quiet, as the MAX34440 does.',
         suggestions: [readBack, { label: 'Unlock it', patch: { dir: 'tell', cmd: 0x10, value: 0x00 } }],
         decode: d,
       });
@@ -464,15 +452,16 @@ function toldStory(trip: Trip, story: Make, readBack: Suggestion, calm: Suggesti
   }
 
   // Numbers: voltages, limits and fan speed.
-  if (effect?.kind === 'number' && effect.clamped && chip.kind === 'power' && after.kind === 'power') {
-    const max = formatVolts(railLimit(after));
+  if (effect?.kind === 'number' && effect.held && after.kind === 'power') {
+    const max = formatVolts(railLimit(after, effect.held));
+    const rail = effect.held === 'max' ? 'VOUT_MAX' : 'VOUT_MIN';
     return story({
       board: { main: `${max} V`, sub: 'HELD AT THE LIMIT' },
       tone: 'note',
       mood: 'surprised',
-      tease: `${willZap}That is more than VOUT_MAX allows. The chip will stop at ${max} V and raise a flag.`,
-      say: `${zapNote}You asked for ${valueText(d)}. VOUT_MAX is a guard rail, so the chip stopped at ${max} V and raised a flag.`,
-      rule: 'PMBus 1.3.1 Part II, 13.5: hold at VOUT_MAX and raise STATUS_VOUT bit 3.',
+      tease: `${willZap}That is ${effect.held === 'max' ? 'more' : 'less'} than ${rail} allows. The chip will stop at ${max} V and raise a flag.`,
+      say: `${zapNote}${cmd === 0x21 ? `You asked for ${valueText(d)}.` : `${nameOf(cmd)} is now ${valueText(d)}.`} ${rail} is a guard rail, so the chip stopped at ${max} V and raised a flag.`,
+      rule: `PMBus 1.3.1 Part II, ${effect.held === 'max' ? '13.5' : '13.12'}: hold at ${rail} and raise STATUS_VOUT bit 3.`,
       suggestions: [{ label: 'See the flags', patch: { dir: 'ask', cmd: 0x7a, zap: null } }],
       decode: d,
     });
@@ -480,7 +469,7 @@ function toldStory(trip: Trip, story: Make, readBack: Suggestion, calm: Suggesti
 
   const value = valueText(d);
   const info = infoFor(cmd);
-  const off = chip.kind === 'power' && !isOn(activeRail(chip));
+  const off = chip.kind === 'power' && !isOn(chip, activeRail(chip));
   if (cmd === 0x21) {
     const counts = d.kind === 'volts' ? d.raw : 0;
     return story({
@@ -514,11 +503,17 @@ function toldStory(trip: Trip, story: Make, readBack: Suggestion, calm: Suggesti
     tease: `${willZap}${info?.tell ?? 'Set it'}: ${value}.`,
     say: flagsNow
       ? `${zapNote}Set to ${value}, and the chip is already past it. The bell is ringing.`
-      : `${zapNote}Set to ${value}. ${LIMITS[cmd]?.(value, d.kind === 'volts' && d.raw === 0) ?? ''}`,
-    rule: 'PMBus 1.3.1 Part II, sections 13 and 15: limits and thresholds.',
+      : `${zapNote}Set to ${value}. ${limits(chip, cmd, value, d)}`.trim(),
+    rule: chip.id === 'ti' && !zapped ? `TPS546D24A data sheet, page ${TI[cmd]?.page}.` : 'PMBus 1.3.1 Part II, sections 13 and 15: limits and thresholds.',
     suggestions: flagsNow ? [status] : [readBack],
     decode: d,
   });
+}
+
+/** What a limit does, for whichever chip has it. */
+function limits(chip: Chip, cmd: number, value: string, d: Decode): string {
+  if (chip.id === 'ti' && LIMITED.has(cmd)) return limitWords(chip, cmd, value);
+  return LIMITS[cmd]?.(value, d.kind === 'volts' && d.raw === 0) ?? '';
 }
 
 function askedStory(trip: Trip, story: Make, calm: Suggestion): Story {
@@ -526,8 +521,7 @@ function askedStory(trip: Trip, story: Make, calm: Suggestion): Story {
   const w = trip.before;
   const chip = w[trip.chip!];
   const place = placeName(chip);
-  const mode = modeFor(w, msg.addr);
-  const d = decode(msg.cmd, reply, mode, msg.value & 0xff);
+  const d = decode(msg.cmd, reply, chipAt(w, msg.addr), msg.value & 0xff);
   const v = valueText(d);
   const zapped = wasZapped(trip);
 
@@ -574,20 +568,22 @@ function askedStory(trip: Trip, story: Make, calm: Suggestion): Story {
       ...more,
     });
   const go = (label: string, cmd: number, more: Partial<Message> = {}): Suggestion => ({ label, patch: { dir: 'ask', cmd, ...more } });
-  const off = chip.kind === 'power' && !isOn(activeRail(chip));
+  const off = chip.kind === 'power' && !isOn(chip, activeRail(chip));
+  const own = chip.id === 'ti' ? tiAsked(chip, msg.cmd, msg.value & 0xff, reply, d, ok) : null;
+  if (own) return own;
 
   switch (msg.cmd) {
     case 0x8b: {
-      if (off) return ok(`Zero volts. ${cap(place)} is switched off.`, { mood: 'thinking', suggestions: [{ label: 'Switch it on', patch: { dir: 'tell', cmd: 0x01, value: 0x80 } }, go('Ask why', 0x79)] });
+      if (off) return ok(`Zero volts. ${cap(place)} is switched off.`, { mood: 'thinking', suggestions: chip.kind === 'power' && heeds(chip) ? [{ label: 'Switch it on', patch: { dir: 'tell', cmd: 0x01, value: 0x80 } }, go('Ask why', 0x79)] : [go('Ask why', 0x79)] });
       const n = d.kind === 'volts' ? d.raw : 0;
       return ok(`${cap(place === 'both rails' ? 'the processor rail' : place)} is making ${v}. The chip sent ${n} counts, and each count is 1/${2 ** -(d.kind === 'volts' ? d.exponent : 9)} of a volt.`, {
         suggestions: [{ label: 'Change it', patch: { dir: 'tell', cmd: 0x21 } }, go('Which ruler?', 0x20)],
       });
     }
     case 0x8c:
-      return ok(off ? 'No current. The output is switched off.' : `${v} is flowing into ${chip.kind === 'power' && chip.id === 'light' ? 'the lamp' : `the ${activeRail(chip as PowerChip).name.toLowerCase()}`}.${over(chip, 'ocWarn', d) ? ' That is over the warning line.' : ''}`, {
+      return ok(off ? 'No current. The output is switched off.' : `${v} is flowing into ${loadName(chip)}.${over(chip, 'ocWarn', d) ? ' That is over the warning line.' : ''}`, {
         mood: over(chip, 'ocWarn', d) ? 'worried' : 'happy',
-        suggestions: over(chip, 'ocWarn', d) ? [go('See the flags', 0x7b), go('Did volts sag?', 0x8b)] : [go('How many watts is that?', 0x96)],
+        suggestions: over(chip, 'ocWarn', d) ? [go('See the flags', 0x7b), go('Did volts sag?', 0x8b)] : supports(chip, 0x96) ? [go('How many watts is that?', 0x96)] : [go('And how many volts?', 0x8b)],
       });
     case 0x8d: {
       const hot = over(chip, 'otWarn', d);
@@ -599,7 +595,7 @@ function askedStory(trip: Trip, story: Make, calm: Suggestion): Story {
     }
     case 0x88: {
       const lowSupply = d.kind === 'linear11' && chip.kind === 'power' && d.value < decodeLinear11(chip.vinUvWarn).value;
-      return ok(lowSupply ? `Only ${v} is coming in. That is under the warning line.` : `${v} is coming in. The chip turns it into ${chip.kind === 'power' && chip.id === 'light' ? 'the lower voltage the lamp needs' : 'the lower voltages the town needs'}.`, {
+      return ok(lowSupply ? `Only ${v} is coming in. That is under the warning line.` : `${v} is coming in. The chip turns it into the lower ${chip.id === 'reg' ? 'voltages the town needs' : `voltage ${loadName(chip)} needs`}.`, {
         mood: lowSupply ? 'worried' : 'happy',
         suggestions: lowSupply ? [go('See the flags', 0x7c)] : [go('How many come out?', 0x8b)],
       });
@@ -632,7 +628,7 @@ function askedStory(trip: Trip, story: Make, calm: Suggestion): Story {
     case 0x21:
       return ok(`It was told to make ${v}. That is the plan, not the result, so measure it too.`, { suggestions: [go('What does it really make?', 0x8b)] });
     case 0x99:
-      return ok(`${cap(inWords(reply.length))} letters: ${reply.map(printable).join(', ')}. Every byte can be a letter if both sides agree on ASCII.`, { suggestions: [go('What model are you?', 0x9a)] });
+      return ok(`${cap(inWords(reply.length))} letters: ${reply.map((b) => (b === 0x20 ? 'a space' : printable(b))).join(', ')}. Every byte can be a letter if both sides agree on ASCII.`, { suggestions: [go('What model are you?', 0x9a)] });
     case 0x9a:
       return ok(`${v}. The first byte was a count, ${reply.length}, so the host knew when to stop.`, { suggestions: [go('What can you do?', 0x19)] });
     case 0x98:
@@ -642,7 +638,7 @@ function askedStory(trip: Trip, story: Make, calm: Suggestion): Story {
         suggestions: reply[0] & 0x80 ? [{ label: 'Turn PEC on', patch: { pec: true } }] : [{ label: 'Try PEC anyway', patch: { pec: true } }],
       });
     case 0x20:
-      return ok(`The last five bits are the exponent. Here one count is 1/${2 ** -(d.kind === 'fields' ? expo(d.raw) : 9)} of a volt. Without this ruler, a count is just a number.`, { suggestions: [go('Now read the voltage', 0x8b)] });
+      return ok(`The last five bits are the exponent. Here one count is 1/${2 ** -(d.kind === 'fields' ? exponentOf(d.raw) : 9)} of a volt. Without this ruler, a count is just a number.`, { suggestions: [go('Now read the voltage', 0x8b)] });
     case 0x1a: {
       const asked = msg.value & 0xff;
       const known = (reply[0] & 0x80) !== 0;
@@ -658,15 +654,12 @@ function askedStory(trip: Trip, story: Make, calm: Suggestion): Story {
     case 0x3b:
       return ok(`The fan was told to run at ${v}.`, { suggestions: [go('How fast is it really?', 0x90)] });
   }
-  const zero = d.kind === 'volts' && d.raw === 0;
-  return ok(LIMITS[msg.cmd]?.(v, zero) ?? `${infoFor(msg.cmd)?.ask ?? nameOf(msg.cmd)} ${v}.`, { suggestions: [{ label: 'Change it', patch: { dir: 'tell' } }] });
+  return ok(limits(chip, msg.cmd, v, d) || `${infoFor(msg.cmd)?.ask ?? nameOf(msg.cmd)} ${cap(v)}.`, { suggestions: supports(chip, msg.cmd)?.write ? [{ label: 'Change it', patch: { dir: 'tell' } }] : [] });
 }
-
-const expo = (mode: number): number => (mode & 0x10 ? (mode & 0x1f) - 32 : mode & 0x1f);
 
 function over(chip: Chip, key: 'ocWarn' | 'otWarn', d: Decode): boolean {
   if (chip.kind !== 'power' || d.kind !== 'linear11') return false;
-  return d.value > decodeLinear11(key === 'ocWarn' ? activeRail(chip).ocWarn : chip.otWarn).value;
+  return d.value > (key === 'ocWarn' ? limitAmps(chip, activeRail(chip).ocWarn) : decodeLinear11(chip.otWarn).value);
 }
 
 /** One or two words for each summary flag, short enough to list. */
@@ -697,7 +690,7 @@ function flagStory(
     const clue = d.set.find((f) => f.next !== undefined);
     const names = d.set.map((f) => SUMMARY_WORDS[f.bit] ?? f.plain);
     return ok(
-      `${cap(inWords(d.set.length))} ${d.set.length === 1 ? 'flag' : 'flags'} up: ${list(names)}.${clue ? ` Follow the clue to ${nameOf(clue.next!)}.` : ''}`,
+      `${cap(inWords(d.set.length))} ${d.set.length === 1 ? 'flag' : 'flags'} up: ${listed(names)}.${clue ? ` Follow the clue to ${nameOf(clue.next!)}.` : ''}`,
       {
         tone: 'note',
         mood: d.set.every((f) => f.live) ? 'thinking' : 'worried',
@@ -721,9 +714,6 @@ function flagStory(
     suggestions: [...(next ? [go(next[0], next[1])] : []), { label: 'Clear the flags', patch: { dir: 'tell', cmd: 0x03 } }],
   });
 }
-
-const list = (parts: string[]): string =>
-  parts.length < 2 ? (parts[0] ?? '') : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
 
 // ---------------------------------------------------------------------------
 // One explanation per thing on the wire, for stepping through or clicking.
@@ -812,8 +802,16 @@ function explainByte(trip: Trip, b: ByteItem): Note {
       const whole = wordAround(trip, b);
       if (b.part === 'ask')
         return { tag: isReserved(b.wire) ? 'reserved' : nameOf(b.wire), title: 'The code you are asking about', text: `${zap}${hit ? ' ' : ''}${wire} is ${nameOf(b.wire)}.`, ninth: chipAck('Got it.', 'The chip did not expect this.') };
-      if (typeof b.part === 'number')
-        return { tag: `“${printable(b.wire)}”`, title: `Letter ${b.part + 1}`, text: `${zap}${hit ? ' ' : ''}${wire} is the letter ${printable(b.wire)} in ASCII.`, ninth: hostAck };
+      const ninth = b.driver === 'host' ? chipAck('The chip pulls SDA low: got it.', 'The chip refuses this byte.') : hostAck;
+      if (typeof b.part === 'number') {
+        const said = blockByte(trip, b, b.part);
+        return { ...said, text: hit ? `${zap} ${said.text}` : said.text, ninth };
+      }
+      // SMBALERT_MASK goes out as a word, but it is really two separate bytes.
+      if (msg.cmd === 0x1b && b.driver === 'host' && msg.dir === 'tell' && (b.part === 'low' || b.part === 'high'))
+        return b.part === 'low'
+          ? { tag: nameOf(b.wire), title: 'Which status register', text: `${zap}${hit ? ' ' : ''}${wire} is ${nameOf(b.wire)}.`, ninth }
+          : { tag: 'mask', title: 'The mask', text: `${zap}${hit ? ' ' : ''}${wire} is ${b.wire.toString(2).padStart(8, '0')}. A 1 keeps that flag from ringing the bell.`, ninth };
       const plain = {
         only: `${wire} is ${b.wire.toString(2).padStart(8, '0')} in binary.`,
         low: `The small end goes first.${whole === null ? '' : ` ${wire} is the right-hand half of 0x${hexWord(whole)}.`}`,
@@ -826,10 +824,25 @@ function explainByte(trip: Trip, b: ByteItem): Note {
         tag,
         title: { only: 'Data', low: 'Low byte', high: 'High byte', extra: 'An extra byte' }[b.part],
         text,
-        ninth: b.driver === 'host' ? chipAck('The chip pulls SDA low: got it.', 'The chip refuses this byte.') : hostAck,
+        ninth,
       };
     }
   }
+}
+
+/** One byte of a block: a letter, half of a reading, or something only the data sheet explains. */
+function blockByte(trip: Trip, b: ByteItem, index: number): Pick<Note, 'tag' | 'title' | 'text'> {
+  const wire = hex(b.wire);
+  if (infoFor(trip.msg.cmd)?.format === 'text')
+    return printable(b.wire) === '·' ? { tag: 'blank', title: `Byte ${index + 1}`, text: `${wire} is not a letter. Nobody has filled this one in.` } : { tag: `“${printable(b.wire)}”`, title: `Letter ${index + 1}`, text: `${wire} is the letter ${printable(b.wire)} in ASCII.` };
+  const plain = { tag: `byte ${index + 1}`, title: `Byte ${index + 1}` };
+  const all = byteItems(trip).filter((i) => typeof i.part === 'number').map((i) => i.wire);
+  const d = decode(trip.msg.cmd, all, chipAt(trip.before, trip.msg.addr));
+  if (d.kind !== 'pieces') return { ...plain, text: `${wire} is ${b.wire.toString(2).padStart(8, '0')} in binary. The data sheet says what each bit does.` };
+  let from = 0;
+  const piece = d.pieces.find((p) => index < (from += p.bytes.length))!;
+  const half = piece.cmd === null || piece.bytes.length < 2 ? '' : index === from - 2 ? ', low byte' : ', high byte';
+  return { ...plain, text: `${piece.name}${half}. The whole of it is ${piece.bytes.map((x) => hex(x)).join(' ')}: ${piece.text}.` };
 }
 
 /** The friendly label as a full sentence, with a space in front. */

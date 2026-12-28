@@ -26,7 +26,9 @@ export function CodePanel({ trip, mode, covered }: { trip: Trip; mode: number; c
           <h2 className="section__title">The same message in real code</h2>
           <p className="section__lead">Whatever is on the levers, written for a Raspberry Pi or any Linux board. Flip a lever and the code changes with it.</p>
           <ul className="code__notes">
-            <li>The three chips here are made up. On a real board, take the address and the supported commands from the data sheet.</li>
+            <li>
+              Three of the chips here are made up. For a real one, take the address and the commands from its <a href="#sheets">data sheet</a>.
+            </li>
             <li>Try reads before writes. A wrong VOUT_COMMAND can damage whatever the rail feeds.</li>
             <li>
               Python needs <span className="mono">smbus2</span> and C needs <span className="mono">libi2c</span>. C# needs the .NET 10 SDK, which fetches Microsoft’s I²C library by itself. C++ needs nothing extra.

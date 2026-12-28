@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { bitsOf, formatNumber, formatVolts, hex, hexWord, printable, word } from '../engine/bits.ts';
 import { infoFor, nameOf } from '../engine/commands.ts';
-import { minus, type Decode } from '../engine/decode.ts';
+import { minus, percent, type Decode } from '../engine/decode.ts';
 import type { Trip } from '../engine/simulate.ts';
 import type { Suggestion } from '../engine/story.ts';
 import { Switch } from './Controls.tsx';
@@ -42,8 +42,7 @@ export function Decoder({ trip, decode: d, sealed, guessing, onSuggest }: Props)
           <>
             <p className="decode__what">
               {trip.msg.dir === 'ask' ? 'Reading' : 'Sending'} <b className="mono">{name}</b>
-              {infoFor(trip.msg.cmd)?.format === 'volts' && ' in ULINEAR16 format'}
-              {infoFor(trip.msg.cmd)?.format === 'linear11' && ' in LINEAR11 format'}
+              {FORMATS[d.kind === 'share' ? 'share' : (infoFor(trip.msg.cmd)?.format ?? '')]}
             </p>
             <Worked key={d.kind} d={d} onSuggest={onSuggest} />
           </>
@@ -53,12 +52,18 @@ export function Decoder({ trip, decode: d, sealed, guessing, onSuggest }: Props)
   );
 }
 
+const FORMATS: Readonly<Record<string, string>> = { volts: ' in ULINEAR16 format', nudge: ' in SLINEAR16 format, which keeps a sign', share: ' in ULINEAR16 format, as a share of VOUT_COMMAND', linear11: ' in LINEAR11 format' };
+
 const Empty = ({ children }: { children: ReactNode }) => <div className="decode__empty">{children}</div>;
 
 function Worked({ d, onSuggest }: { d: Decode; onSuggest: (s: Suggestion) => void }) {
   switch (d.kind) {
     case 'volts':
       return <Volts d={d} />;
+    case 'share':
+      return <Share d={d} />;
+    case 'pieces':
+      return <Pieces d={d} />;
     case 'linear11':
       return <Linear d={d} />;
     case 'flags':
@@ -126,9 +131,12 @@ function Volts({ d }: { d: Extract<Decode, { kind: 'volts' }> }) {
   const [unswapped, setUnswapped] = useState(false);
   const [ruler, setRuler] = useState(false);
   const raw = unswapped ? word(d.hi, d.lo) : d.raw;
+  // Only VOUT_TRIM keeps a sign, and then the top bit counts for minus 32768.
+  const signed = d.count !== d.raw;
+  const count = signed && raw > 0x7fff ? raw - 0x10000 : raw;
   const right = d.exponent;
   const e = ruler ? (right === -9 ? -12 : -9) : right;
-  const volts = raw * 2 ** e;
+  const volts = count * 2 ** e;
   const wrong = (unswapped && raw !== d.raw) || ruler;
   return (
     <>
@@ -144,22 +152,72 @@ function Volts({ d }: { d: Extract<Decode, { kind: 'volts' }> }) {
         <Step n={2} title={unswapped ? 'Not swapped' : 'Swap them'} bad={unswapped} note={unswapped ? 'This reads the small end as the big end.' : 'Write the high byte in front.'}>
           <Tile tone={unswapped ? 'bad' : undefined}>0x{hexWord(raw)}</Tile>
         </Step>
-        <Step n={3} title="Count" note={<Sum raw={raw} />}>
+        <Step n={3} title="Count" note={count === raw ? <Sum raw={raw} /> : `The top bit is up, so this is negative: ${raw} − 65536 = ${minus(count)}.`}>
           <Bits16 raw={raw} />
-          <Tile>{raw}</Tile>
+          <Tile>{minus(count)}</Tile>
         </Step>
         <Step n={4} title="Use the ruler" bad={ruler} note={ruler ? 'Another chip’s VOUT_MODE. Same count, different size of step.' : <>VOUT_MODE says each count is {TWO(e)} V, or 1/{2 ** -e} V.</>}>
           <Tile tone={ruler ? 'bad' : undefined}>
-            {raw} ÷ {2 ** -e}
+            {minus(count)} ÷ {2 ** -e}
           </Tile>
         </Step>
         <Step n={5} title="Read the answer" bad={wrong} note={wrong ? verdict(volts, d.value) : 'The mode byte is not part of this message. You read VOUT_MODE once, then remember it.'}>
-          <Tile tone={wrong ? 'bad' : 'gold'}>{formatVolts(volts)} V</Tile>
+          <Tile tone={wrong ? 'bad' : 'gold'}>{minus(formatVolts(volts))} V</Tile>
         </Step>
       </ol>
     </>
   );
 }
+
+/** A limit that follows the voltage around. VOUT_MODE bit 7 is what tells you. */
+function Share({ d }: { d: Extract<Decode, { kind: 'share' }> }) {
+  const [plain, setPlain] = useState(false);
+  const ruler = 2 ** -d.exponent;
+  return (
+    <>
+      <Mistakes>
+        <Switch label="Miss bit 7 of VOUT_MODE" tone="danger" on={plain} onChange={setPlain} />
+      </Mistakes>
+      <ol className="steps steps--five">
+        <Step n={1} title="Catch the bytes" note="The low byte always travels first.">
+          <Tile tone="low">{hex(d.lo)}</Tile>
+          <Tile tone="high">{hex(d.hi)}</Tile>
+        </Step>
+        <Step n={2} title="Swap and count" note="Write the high byte in front, then turn it into a plain number.">
+          <Tile>0x{hexWord(d.raw)}</Tile>
+          <Tile>{d.raw}</Tile>
+        </Step>
+        <Step n={3} title="Use the ruler" note={<>VOUT_MODE says each count is {TWO(d.exponent)}, or 1/{ruler}.</>}>
+          <Tile>
+            {d.raw} ÷ {ruler}
+          </Tile>
+          <Tile>{formatNumber(d.raw / ruler)}</Tile>
+        </Step>
+        <Step n={4} title={plain ? 'Call it volts' : 'A share, not volts'} bad={plain} note={plain ? 'It looks like a voltage, so nothing warns you.' : 'Bit 7 of VOUT_MODE is up, so limits are shares of VOUT_COMMAND.'}>
+          <Tile tone={plain ? 'bad' : undefined}>{plain ? `${formatVolts(d.share)} V` : percent(d.share)}</Tile>
+        </Step>
+        <Step n={5} title="Multiply" bad={plain} note={plain ? `Really ${formatVolts(d.value)} V. This mistake is how a safe limit turns into an unsafe one.` : `VOUT_COMMAND is ${formatVolts(d.of)} V now. Change it and this limit moves along.`}>
+          <Tile tone={plain ? 'bad' : 'gold'}>{formatVolts(plain ? d.share : d.value)} V</Tile>
+        </Step>
+      </ol>
+    </>
+  );
+}
+
+/** A block that packs several things together. */
+const Pieces = ({ d }: { d: Extract<Decode, { kind: 'pieces' }> }) => (
+  <dl className="fields__list fields__list--wide">
+    {d.pieces.map((p, i) => (
+      <div key={i}>
+        <dt>
+          <span className="tile mono">{p.bytes.map((b) => hex(b)).join(' ')}</span>
+          <span className={p.cmd === null ? undefined : 'mono'}>{p.name}</span>
+        </dt>
+        <dd>{p.text}</dd>
+      </div>
+    ))}
+  </dl>
+);
 
 function verdict(got: number, real: number): string {
   if (Math.abs(got - real) < 0.0005) return 'Lucky. This time the mistake makes no difference.';

@@ -6,12 +6,14 @@ import { Decoder } from './components/Decoder.tsx';
 import { Header } from './components/Header.tsx';
 import { MissionStrip } from './components/MissionStrip.tsx';
 import { Missions } from './components/Missions.tsx';
+import { Sheets } from './components/Sheets.tsx';
 import { Stage } from './components/Stage.tsx';
 import { Footer, Teachers } from './components/Teachers.tsx';
 import { TripLog } from './components/TripLog.tsx';
 import { Wires } from './components/Wires.tsx';
 import { useNarrow, usePhone } from './components/hooks.ts';
 import { missionById } from './content/missions.ts';
+import { modeOf } from './engine/decode.ts';
 import { simulate } from './engine/simulate.ts';
 import { tellStory } from './engine/story.ts';
 import { chipAt, type ChipId } from './engine/world.ts';
@@ -36,11 +38,17 @@ export function App() {
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
+  // The page is drawn after the browser looks for the place a link points at, so go there now.
+  useEffect(() => {
+    if (window.location.hash.length > 1 && !window.location.hash.includes('=')) document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
+  }, []);
+
   const hidden = useMemo(() => {
     const secret = new Set<ChipId>();
+    if (!state.found) secret.add('ti');
     if (missionById(state.missionId)?.hideAddresses) for (const id of ['fan', 'light'] as const) if (!state.seen.includes(id)) secret.add(id);
     return secret;
-  }, [state.missionId, state.seen]);
+  }, [state.missionId, state.seen, state.found]);
 
   const story = useMemo(() => tellStory(trip), [trip]);
   const target = chipAt(state.world, state.msg.addr);
@@ -83,6 +91,20 @@ export function App() {
             toTop();
           }}
         />
+        <Sheets
+          world={state.world}
+          found={state.found}
+          onTry={() => {
+            dispatch({ type: 'patch', patch: { addr: 0x5b, rw: 0, dir: 'ask', cmd: 0x51, pec: false, extra: 0, zap: null } });
+            dispatch({ type: 'predict', on: true });
+            dispatch({ type: 'guess', text: '54 F1' });
+            toTop();
+          }}
+          onMission={(id) => {
+            dispatch({ type: 'mission', id });
+            toTop();
+          }}
+        />
         <Decoder
           trip={trip}
           decode={story.decode}
@@ -103,7 +125,7 @@ export function App() {
             toTop();
           }}
         />
-        <CodePanel trip={trip} mode={target?.kind === 'power' ? target.mode : 0x17} covered={guessing} />
+        <CodePanel trip={trip} mode={modeOf(target)} covered={guessing} />
         <TripLog
           log={state.log}
           onAgain={(msg) => {

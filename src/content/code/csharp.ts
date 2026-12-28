@@ -1,7 +1,7 @@
 // C# with System.Device.I2c, from Microsoft's System.Device.Gpio package. It sends
 // plain bytes, so the byte order and the check byte are worked out in the open.
 
-import { at, CLEAN, constants, contents, lines, outgoing, remark, sending, SUM, TRIM, unsized, WRONG, type Job } from './job.ts';
+import { at, CLEAN, constants, contents, isQuery, lines, outgoing, remark, sending, SUM, TRIM, unsized, WRONG, type Job } from './job.ts';
 
 const say = (code: string, comment: string): string[] => remark(code, comment, 48);
 
@@ -100,12 +100,14 @@ function read(j: Job): string[] {
   switch (j.reading) {
     case 'volts':
       return [...raw, ...say(`Console.WriteLine($"{raw / ${j.perVolt}.0:F3} V");`, `from VOUT_MODE ${at(j.mode)}`)];
+    case 'share':
+      return [...raw, ...say(`Console.WriteLine($"{raw * 100.0 / ${j.perVolt}:F1}% of VOUT_COMMAND");`, `from VOUT_MODE ${at(j.mode)}`)];
     case 'linear11':
       return [...raw, `Console.WriteLine($"{Linear11(raw)} ${j.unit}");`];
     case 'number':
       return [...raw, `Console.WriteLine($"0x{raw:X${j.shape.bytes * 2}}");`];
     case 'query':
-      return ['Console.WriteLine((reply[1] & 0x80) != 0 ? "supported" : "not supported");'];
+      return [isQuery(j) ? 'Console.WriteLine((reply[1] & 0x80) != 0 ? "supported" : "not supported");' : 'Console.WriteLine($"mask 0x{reply[1]:X2}");'];
     case 'flags':
       return [...raw, `Console.WriteLine(raw == 0 ? "all clear" : $"{(${typeName(j)})raw}");`];
     case 'text':

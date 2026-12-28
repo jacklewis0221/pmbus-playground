@@ -2,7 +2,7 @@
 // this file decides when a trip is only a draft and when it really happened.
 
 import { MISSIONS, missionById, type Mission } from './content/missions.ts';
-import { PRESETS } from './engine/commands.ts';
+import { presetsFor } from './engine/commands.ts';
 import { settingOf } from './engine/device.ts';
 import { byteItems, simulate, type Message, type Trip } from './engine/simulate.ts';
 import { tellStory, type Story } from './engine/story.ts';
@@ -31,6 +31,10 @@ export interface State {
   /** Item the student asked Pip about. */
   picked: number | null;
   predict: boolean;
+  /** What the student expects to come back, as typed. */
+  guess: string;
+  /** Has the real chip answered yet? Its address is in its data sheet, so the page does not give it away. */
+  found: boolean;
   log: LogEntry[];
   trips: number;
   missionId: string | null;
@@ -54,6 +58,7 @@ export type Action =
   | { type: 'arrive' }
   | { type: 'pick'; id: number | null }
   | { type: 'predict'; on: boolean }
+  | { type: 'guess'; text: string }
   | { type: 'trouble'; change: Partial<Trouble> }
   | { type: 'reset' }
   | { type: 'mission'; id: string | null }
@@ -72,10 +77,10 @@ export interface Opening {
 /** Lever positions to start from when the command, direction or chip changes. */
 function startingValue(w: World, msg: Message): number {
   if (msg.cmd === 0x1a) return 0x8b;
-  if (msg.dir === 'ask') return 0;
-  const presets = PRESETS[msg.cmd];
-  if (presets?.length === 1) return presets[0].value; // "clear all eight"
+  if (msg.dir === 'ask') return msg.cmd === 0x1b ? 0x7a : 0;
   const chip = chipAt(w, msg.addr);
+  const presets = presetsFor(msg.cmd, chip?.id === 'ti');
+  if (presets?.length === 1) return presets[0].value; // "clear all eight"
   return chip ? settingOf(w, chip, msg.cmd) : 0;
 }
 
@@ -102,6 +107,8 @@ export function initialState(opening: Partial<Opening> = {}): State {
     cursor: 0,
     picked: null,
     predict: false,
+    guess: '',
+    found: false,
     log: [],
     trips: 0,
     missionId: null,
@@ -119,10 +126,10 @@ function open(s: State, from: Partial<Opening>): State {
   if (from.missionId) return startMission(s, from.missionId);
   const world = from.trouble ? setTrouble(createWorld(), from.trouble) : createWorld();
   const { msg, owner } = amend(world, DEFAULT_MESSAGE, 'reg', from.msg ?? {});
-  return { ...s, ...settled, world, msg, owner, predict: from.predict ?? false, missionId: null, seen: [], solved: false };
+  return { ...s, ...settled, world, msg, owner, predict: from.predict ?? false, found: s.found || owner === 'ti', missionId: null, seen: [], solved: false };
 }
 
-const settled = { phase: 'draft', trip: null, cursor: 0, picked: null, fresh: null, wrong: 0, hints: 0 } as const satisfies Partial<State>;
+const settled = { phase: 'draft', trip: null, cursor: 0, picked: null, guess: '', fresh: null, wrong: 0, hints: 0 } as const satisfies Partial<State>;
 
 function startMission(s: State, id: string): State {
   const mission = missionById(id);
@@ -131,13 +138,13 @@ function startMission(s: State, id: string): State {
   mission.start.prepare?.(world);
   if (mission.start.trouble) world = setTrouble(world, mission.start.trouble);
   const { msg, owner } = amend(world, DEFAULT_MESSAGE, 'reg', mission.start.msg ?? {});
-  return { ...s, ...settled, world, msg, owner, predict: false, missionId: id, seen: [], solved: false };
+  return { ...s, ...settled, world, msg, owner, predict: mission.start.predict ?? false, found: s.found || owner === 'ti', missionId: id, seen: [], solved: false };
 }
 
 /** Is the site keeping quiet about the answer? */
 export function isSealed(s: State): boolean {
   const puzzle = missionById(s.missionId)?.puzzle;
-  return !!puzzle && !s.solved && s.msg.dir === 'ask' && s.msg.cmd === puzzle.cmd;
+  return puzzle?.cmd !== undefined && !s.solved && s.msg.dir === 'ask' && s.msg.cmd === puzzle.cmd;
 }
 
 /** The trip has arrived: make its consequences real and check the mission. */
@@ -148,6 +155,7 @@ function arrive(s: State): State {
   const next: State = {
     ...s,
     world: trip.after,
+    found: s.found || trip.chip === 'ti',
     phase: 'done',
     cursor: trip.items.length,
     log: [entry, ...s.log].slice(0, 40),
@@ -161,11 +169,9 @@ function grade(s: State, trip: Trip): State {
   if (!mission || s.stamped.includes(mission.id) && complete(mission, s)) return s;
   const seen = new Set(s.seen);
   for (const step of mission.steps) {
-    // One trip can only tick one step, so "ask again" really means asking again.
-    if (!seen.has(step.id) && step.met(trip, seen)) {
-      seen.add(step.id);
-      break;
-    }
+    // One trip ticks one step, so "ask again" really means asking again. A few steps may share.
+    if (seen.size > s.seen.length && !step.shares) break;
+    if (!seen.has(step.id) && step.met(trip, seen, s.guess)) seen.add(step.id);
   }
   return stamp({ ...s, seen: [...seen] }, mission);
 }
@@ -179,15 +185,17 @@ function stamp(s: State, mission: Mission): State {
 }
 
 const toDraft = (s: State): State => ({ ...s, phase: 'draft', trip: null, cursor: 0, picked: null, fresh: null });
+/** A new message needs a new guess. */
+const newMessage = (s: State): State => ({ ...toDraft(arrive(s)), guess: '' });
 
 export function reducer(state: State, action: Action): State {
   switch (action.type) {
     case 'patch': {
-      const s = toDraft(arrive(state));
+      const s = newMessage(state);
       return { ...s, ...amend(s.world, s.msg, s.owner, action.patch) };
     }
     case 'suggest': {
-      const s = toDraft(arrive(state));
+      const s = newMessage(state);
       const world = action.trouble ? setTrouble(s.world, action.trouble) : s.world;
       return { ...s, world, ...amend(world, s.msg, s.owner, action.patch ?? {}) };
     }
@@ -210,9 +218,14 @@ export function reducer(state: State, action: Action): State {
     case 'pick':
       return { ...state, picked: state.picked === action.id ? null : action.id };
     case 'predict':
-      return { ...toDraft(arrive(state)), predict: action.on };
+      return { ...newMessage(state), predict: action.on };
+    case 'guess': {
+      // Typing after the reply is in means another go, so the answer goes back under its cover.
+      const s = state.phase === 'draft' ? state : toDraft(arrive(state));
+      return { ...s, guess: action.text };
+    }
     case 'trouble': {
-      const s = toDraft(arrive(state));
+      const s = newMessage(state);
       return { ...s, world: setTrouble(s.world, action.change) };
     }
     case 'reset':
@@ -226,7 +239,7 @@ export function reducer(state: State, action: Action): State {
     case 'answer': {
       const mission = missionById(state.missionId);
       if (!mission?.puzzle || state.solved) return state;
-      if (Math.abs(action.value - mission.puzzle.answer) > 0.005) return { ...state, wrong: state.wrong + 1 };
+      if (Math.abs(action.value - mission.puzzle.answer) > (mission.puzzle.within ?? 0.005)) return { ...state, wrong: state.wrong + 1 };
       const log = state.log.map((e) => ({ ...e, sealed: false }));
       return stamp({ ...state, solved: true, log }, mission);
     }

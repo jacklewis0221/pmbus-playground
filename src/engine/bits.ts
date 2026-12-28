@@ -47,6 +47,9 @@ export function crcSteps(bytes: readonly number[]): number[] {
 const signed = (n: number, width: number): number =>
   n & (1 << (width - 1)) ? n - (1 << width) : n;
 
+/** Two's complement over a whole word, as SLINEAR16 uses for VOUT_TRIM. */
+export const signedWord = (n: number): number => signed(n & 0xffff, 16);
+
 /** LINEAR11: five exponent bits, then eleven mantissa bits, both two's complement. */
 export function decodeLinear11(raw: number) {
   const exponent = signed((raw >> 11) & 0x1f, 5);

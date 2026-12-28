@@ -24,7 +24,7 @@ export function toHash(msg: Message, trouble: Trouble, predict: boolean): string
   if (msg.rw) q.set('rw', '1');
   q.set(msg.dir, hex(msg.cmd));
   if (msg.dir === 'tell' && shapeOf(msg.cmd, 'tell').bytes > 0) q.set('v', shapeOf(msg.cmd, 'tell').bytes > 1 ? hexWord(msg.value) : hex(msg.value & 0xff));
-  if (msg.dir === 'ask' && msg.cmd === 0x1a) q.set('v', hex(msg.value & 0xff));
+  if (msg.dir === 'ask' && (msg.cmd === 0x1a || msg.cmd === 0x1b)) q.set('v', hex(msg.value & 0xff));
   if (msg.pec) q.set('pec', '1');
   if (msg.extra) q.set('extra', String(msg.extra));
   if (msg.zap) q.set('static', `${msg.zap.byte}.${msg.zap.bit}`);

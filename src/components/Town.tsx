@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type Ref } from 'react';
 import cpuDark from '../assets/art/town-cpu-dark.webp';
 import cpuLit from '../assets/art/town-cpu-lit.webp';
 import lightDark from '../assets/art/town-io-dark.webp';
@@ -7,6 +7,8 @@ import memDark from '../assets/art/town-mem-dark.webp';
 import memLit from '../assets/art/town-mem-lit.webp';
 import millDark from '../assets/art/windmill-dark.webp';
 import millLit from '../assets/art/windmill-lit.webp';
+import mastDark from '../assets/art/town-radio-dark.webp';
+import mastLit from '../assets/art/town-radio-lit.webp';
 import nobody from '../assets/art/nobody.webp';
 import { hex } from '../engine/bits.ts';
 import { fanRpm, railVolts, type ChipId, type World } from '../engine/world.ts';
@@ -16,11 +18,13 @@ import './Town.css';
 
 interface Props {
   world: World;
-  /** The address the levers point at, and the chip that owns it. */
+  /** The address the levers point at, and the chip that owns it. A secret is one the page will not comment on yet. */
   addr: number;
-  target: ChipId | 'bell' | null;
+  target: ChipId | 'bell' | 'secret' | null;
   hidden: ReadonlySet<ChipId>;
   onVisit: (addr: number) => void;
+  /** The real chip has not been found yet, so go and look it up. */
+  onLookUp: () => void;
 }
 
 const px = (n: number): string => `calc(${n} * var(--px))`;
@@ -31,8 +35,8 @@ const glow = (v: number, normal: number) => {
   return { '--lit': Math.max(0, Math.min(1, (r - 0.45) / 0.5)).toFixed(3), '--bright': Math.max(0.6, Math.min(1.7, 1 + (r - 1) * 2.4)).toFixed(3) } as React.CSSProperties;
 };
 
-export function Town({ world, addr, target, hidden, onVisit }: Props) {
-  const { reg, light, fan, trouble } = world;
+export function Town({ world, addr, target, hidden, onVisit, onLookUp }: Props) {
+  const { reg, light, ti, fan, trouble } = world;
   const [cpu, mem] = reg.rails;
   const rpm = fanRpm(world);
   const lamp = railVolts(world, light, light.rails[0]);
@@ -43,8 +47,8 @@ export function Town({ world, addr, target, hidden, onVisit }: Props) {
 
   return (
     <div className="town" data-empty={target === null || undefined}>
-      <button type="button" className="place" data-on={target === 'fan' || undefined} style={{ left: px(384), width: px(106) }} onClick={visit('fan', fan.address)}>
-        <Building dark={millDark} lit={millLit} w={89} h={150} style={glow(1, 1)} />
+      <button type="button" className="place" data-on={target === 'fan' || undefined} style={{ left: px(378), width: px(100) }} onClick={visit('fan', fan.address)}>
+        <Building dark={millDark} lit={millLit} w={82} h={139} style={glow(1, 1)} />
         <Rotor rpm={rpm} />
         <span className="plate">
           <b className="mono">{plate('fan', fan.address)}</b> <span className="plate__name">Fan</span>
@@ -53,10 +57,10 @@ export function Town({ world, addr, target, hidden, onVisit }: Props) {
         {hint('fan')}
       </button>
 
-      <button type="button" className="place" data-on={target === 'reg' || undefined} style={{ left: px(498), width: px(362) }} onClick={visit('reg', reg.address)}>
+      <button type="button" className="place" data-on={target === 'reg' || undefined} style={{ left: px(482), width: px(317) }} onClick={visit('reg', reg.address)}>
         <span className="place__pair">
-          <Building dark={cpuDark} lit={cpuLit} w={146} h={177} style={glow(railVolts(world, reg, cpu), 0.9)} />
-          <Building dark={memDark} lit={memLit} w={212} h={123} style={glow(railVolts(world, reg, mem), 1.25)} flicker={trouble.overload} />
+          <Building dark={cpuDark} lit={cpuLit} w={131} h={159} style={glow(railVolts(world, reg, cpu), 0.9)} />
+          <Building dark={memDark} lit={memLit} w={182} h={106} style={glow(railVolts(world, reg, mem), 1.25)} flicker={trouble.overload} />
         </span>
         <span className="plate plate--wide">
           <span className="plate__page" data-on={reg.page !== 1 || undefined}>
@@ -76,13 +80,22 @@ export function Town({ world, addr, target, hidden, onVisit }: Props) {
         {hint('reg')}
       </button>
 
-      <button type="button" className="place" data-on={target === 'light' || undefined} style={{ left: px(866), width: px(122) }} onClick={visit('light', light.address)}>
+      <button type="button" className="place" data-on={target === 'light' || undefined} style={{ left: px(798), width: px(112) }} onClick={visit('light', light.address)}>
         <span className="beam" style={{ opacity: Math.max(0, Math.min(1, (lamp - 1.5) / 1.8)) }} />
-        <Building dark={lightDark} lit={lightLit} w={116} h={177} style={glow(lamp, 3.3)} />
+        <Building dark={lightDark} lit={lightLit} w={107} h={164} style={glow(lamp, 3.3)} />
         <span className="plate">
           <b className="mono">{plate('light', light.address)}</b> <span className="plate__name">Lighthouse</span>
         </span>
         {hint('light')}
+      </button>
+
+      <button type="button" className="place" data-on={target === 'ti' || undefined} style={{ left: px(921), width: px(88) }} onClick={hidden.has('ti') ? onLookUp : visit('ti', ti.address)} title={hidden.has('ti') ? 'A real TPS546D24A. Look up its address.' : undefined}>
+        <Building dark={mastDark} lit={mastLit} w={82} h={172} style={glow(railVolts(world, ti, ti.rails[0]), 0.8)} />
+        <Waves on={railVolts(world, ti, ti.rails[0]) > 0} />
+        <span className="plate">
+          <b className="mono">{plate('ti', ti.address)}</b> <span className="plate__name">Radio</span>
+        </span>
+        <span className="sr-only">. {hidden.has('ti') ? 'A real TPS546D24A. Its address is in its data sheet.' : 'Point the address levers here.'}</span>
       </button>
 
       <div className="nobody" data-up={target === null || undefined} aria-hidden="true">
@@ -99,6 +112,24 @@ function Building({ dark, lit, w, h, style, flicker = false }: { dark: string; l
       <img src={dark} alt="" draggable={false} />
       <img className="building__lit" data-flicker={flicker || undefined} src={lit} alt="" draggable={false} />
     </span>
+  );
+}
+
+/** Radio waves, for as long as the mast has power. */
+function Waves({ on }: { on: boolean }) {
+  return (
+    <svg className="waves" viewBox="-50 -30 100 60" data-on={on || undefined} aria-hidden="true">
+      {[23, 33, 43].map((r) => {
+        const [x, y] = [(r * 0.82).toFixed(1), (r * 0.57).toFixed(1)];
+        const d = `M${x}-${y}A${r} ${r} 0 0 1 ${x} ${y}M-${x}-${y}A${r} ${r} 0 0 0-${x} ${y}`;
+        return (
+          <g key={r}>
+            <path className="waves__edge" d={d} />
+            <path d={d} />
+          </g>
+        );
+      })}
+    </svg>
   );
 }
 
@@ -142,8 +173,13 @@ function Rotor({ rpm }: { rpm: number }) {
     return () => cancelAnimationFrame(frame);
   }, [rpm, calm]);
 
+  return <Sails ref={ref} className="rotor" />;
+}
+
+/** Four sails and a hub, drawn around their own centre. */
+export function Sails({ className, ref }: { className: string; ref?: Ref<SVGSVGElement> }) {
   return (
-    <svg ref={ref} className="rotor" viewBox="-60 -60 120 120" aria-hidden="true">
+    <svg ref={ref} className={className} viewBox="-60 -60 120 120" aria-hidden="true">
       {[0, 90, 180, 270].map((a) => (
         <g key={a} transform={`rotate(${a + 20})`} stroke="#08212e" strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round">
           <path d="M0-6V-57" strokeWidth="4.4" />

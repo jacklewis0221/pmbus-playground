@@ -7,6 +7,7 @@ import './Header.css';
 
 const LINKS = [
   ['missions', 'Missions'],
+  ['sheets', 'Data sheets'],
   ['decode', 'Decode'],
   ['wires', 'On the wire'],
   ['commands', 'All 256 codes'],
