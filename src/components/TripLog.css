@@ -1,0 +1,92 @@
+.log__head {
+  position: relative;
+  max-width: none;
+}
+
+.log__head .section__lead {
+  max-width: 720px;
+}
+
+.log__copy {
+  justify-self: start;
+  margin-top: 6px;
+}
+
+@media (min-width: 900px) {
+  .log__copy {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+  }
+}
+
+.log__none {
+  padding: 24px;
+  border: 2px dashed var(--ink-2);
+  border-radius: 18px;
+  color: var(--ink-2);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.log__scroll {
+  max-height: 460px;
+  border: 3px solid var(--outline);
+  border-radius: 18px;
+  background: var(--paper);
+  overflow: auto;
+}
+
+.log table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+.log th,
+.log td {
+  padding: 9px 14px;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.log thead th {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  background: var(--navy);
+  color: var(--cream);
+  font: 400 16px/1.2 var(--display);
+}
+
+.log tbody tr:nth-child(even) {
+  background: #f6efdd;
+}
+
+.log tbody th {
+  font-weight: 800;
+}
+
+.log__wire {
+  color: var(--blue);
+  font-size: 13.500px;
+}
+
+.log__dot {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 8px;
+  border: 2px solid var(--outline);
+  border-radius: 50%;
+  background: #35b57e;
+}
+
+.log__dot[data-tone='note'] {
+  background: var(--gold);
+}
+
+.log__dot[data-tone='bad'] {
+  background: var(--red-bright);
+}

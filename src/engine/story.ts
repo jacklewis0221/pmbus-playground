@@ -108,8 +108,8 @@ export function tellStory(trip: Trip): Story {
   const chip = trip.chip ? before[trip.chip] : null;
   const zapped = wasZapped(trip);
   const readBack: Suggestion = { label: 'Read it back', patch: { dir: 'ask', zap: null, extra: 0 } };
-  const seeCml: Suggestion = { label: 'Ask what went wrong', patch: { dir: 'ask', rw: 0, cmd: 0x7e, extra: 0, zap: null } };
-  const calm: Suggestion = { label: 'Take the static away', patch: { zap: null } };
+  const seeCml: Suggestion = { label: 'Ask why', patch: { dir: 'ask', rw: 0, cmd: 0x7e, extra: 0, zap: null } };
+  const calm: Suggestion = { label: 'Remove static', patch: { zap: null } };
 
   const story = (s: Partial<Story> & Pick<Story, 'board' | 'say'>): Story => ({
     tone: 'bad',
@@ -128,10 +128,10 @@ export function tellStory(trip: Trip): Story {
       return story({
         board: { main: 'NO ANSWER', sub: `NOBODY AT ${at(zapped ? wire >> 1 : msg.addr).toUpperCase().replace('0X', '0x')}` },
         say: zapped
-          ? `Static changed the address on the way. ${at(msg.addr)} left, ${at(wire >> 1)} arrived, and nobody lives there.`
+          ? `Static changed the address. ${at(msg.addr)} left, ${at(wire >> 1)} arrived, and nobody lives there.`
           : note
-            ? `${at(msg.addr)} is ${note}. Nobody pulls the line low, so the ninth beat stays high: NACK.`
-            : `Nobody lives at ${at(msg.addr)}. With no one to pull the line low, the ninth beat stays high. That is a NACK.`,
+            ? `${at(msg.addr)} is ${note}. Nobody answers, so the ninth beat stays high: NACK.`
+            : `Nobody lives at ${at(msg.addr)}, so nobody pulls the line low. A high ninth beat means NACK.`,
         rule: 'SMBus 3.3.1: every device must acknowledge its own address.',
         suggestions: zapped ? [calm] : [{ label: 'Go to 0x5A', patch: { addr: 0x5a } }, { label: 'Go to 0x58', patch: { addr: 0x58 } }],
       });
@@ -142,7 +142,7 @@ export function tellStory(trip: Trip): Story {
         board: { main: 'NO ANSWER', sub: 'NOBODY RANG' },
         tone: 'note',
         mood: 'thinking',
-        say: 'You asked who rang the bell, and nobody did. Stir up some trouble first, then ask again.',
+        say: 'You asked who rang the bell, and nobody did. Stir up some trouble, then ask again.',
         rule: 'SMBus 3.3.1, Appendix A.2: only a device holding SMBALERT# low answers this address.',
         suggestions: [{ label: 'Heat up the chip', trouble: { climate: 'hot' } }],
       });
@@ -154,11 +154,11 @@ export function tellStory(trip: Trip): Story {
         board: { main: `IT WAS ${at(addr).replace('0x', '')}`, sub: `BYTE ${hex(trip.reply[0])} IS ${at(addr)}` },
         tone: 'good',
         mood: 'surprised',
-        say: `${at(addr)} rang the bell. It answered ${hex(trip.reply[0])}: its address, shifted up one place. ${others ? 'The bell is still ringing, so ask again.' : 'Now ask it what is wrong.'}`,
+        say: `${at(addr)} rang. It answered ${hex(trip.reply[0])}, its address moved up one place. ${others ? 'The bell is still ringing, so ask again.' : 'Now ask it what is wrong.'}`,
         rule: 'SMBus 3.3.1, Appendix A.2: if several devices answer, the lowest address wins and lets go of the bell.',
         suggestions: others
-          ? [{ label: 'Ask again: who rang?', patch: {} }]
-          : [{ label: 'Ask what is wrong', patch: { addr, rw: 0, dir: 'ask', cmd: 0x79 } }],
+          ? [{ label: 'Ask again', patch: {} }]
+          : [{ label: 'What is wrong?', patch: { addr, rw: 0, dir: 'ask', cmd: 0x79 } }],
       });
     }
 
@@ -167,16 +167,16 @@ export function tellStory(trip: Trip): Story {
         board: { main: 'FF FF', sub: 'NOTHING BUT ONES' },
         mood: 'surprised',
         say: zapped
-          ? 'Static flipped the direction bit, so the chip heard “read” before any command. All it can say is ones.'
-          : 'You asked before saying what you want. The chip knows its name but not your question, so it sends only ones.',
+          ? 'Static flipped the direction bit. The chip heard “read” before any command, so all it can say is ones.'
+          : 'You asked before saying what you want. The chip has no question to answer, so it sends only ones.',
         rule: 'PMBus 1.3.1 Part II, 10.9.1: a message to a chip always starts with write. The chip answers FF and flags a communication fault.',
-        suggestions: zapped ? [calm, seeCml] : [{ label: 'Set the R/W lever to 0', patch: { rw: 0 } }, seeCml],
+        suggestions: zapped ? [calm, seeCml] : [{ label: 'Set R/W to 0', patch: { rw: 0 } }, seeCml],
       });
 
     case 'lost-turn':
       return story({
         board: { main: 'NO ANSWER', sub: 'LOST AT THE TURN' },
-        say: 'The question arrived, but static changed the second address. Nobody answered it, so the host gave up.',
+        say: 'Static changed the second address. Nobody lives there, so the host gave up.',
         rule: 'SMBus 3.3.1: a NACK on the address ends the transfer.',
         suggestions: [calm, { label: 'Turn PEC on', patch: { pec: true } }],
       });
@@ -185,7 +185,7 @@ export function tellStory(trip: Trip): Story {
       return story({
         board: { main: 'FF FF', sub: 'WRONG TURN' },
         mood: 'surprised',
-        say: 'Static changed the second address, so the answer never came. The line just sat high and read as ones.',
+        say: 'Static changed the second address, so no answer came. An idle line reads as all ones.',
         rule: 'PMBus 1.3.1 Part II, 10.9.1 and 10.9.2.',
         suggestions: [calm, { label: 'Turn PEC on', patch: { pec: true } }],
       });
@@ -196,12 +196,12 @@ export function tellStory(trip: Trip): Story {
       return story({
         board: { main: 'REFUSED', sub: `${hex(seen)} NOT SUPPORTED` },
         say: zapped
-          ? `Static turned ${hex(msg.cmd)} into ${hex(seen)}. This chip does not know that one, so it refused.`
+          ? `Static turned ${hex(msg.cmd)} into ${hex(seen)}. This chip does not know that one, so NACK.`
           : isReserved(seen)
-            ? `${hex(seen)} is a reserved code. No chip should answer to it, so this one leaves the ninth beat high.`
-            : `${cap(chipName(chip!))} does not know ${name}. Most of the 256 codes are optional, so it leaves the ninth beat high.`,
+            ? `${hex(seen)} is a reserved code that no chip should accept. This one answers NACK.`
+            : `${cap(chipName(chip!))} does not know ${name}. Most codes are optional, so it just says NACK.`,
         rule: 'PMBus 1.3.1 Part II, 10.9.2: refuse an unsupported command, ignore it, and raise STATUS_CML bit 7.',
-        suggestions: zapped ? [calm, seeCml] : [seeCml, { label: 'Ask first with QUERY', patch: { dir: 'ask', cmd: 0x1a, value: seen, rw: 0 } }],
+        suggestions: zapped ? [calm, seeCml] : [seeCml, { label: 'Try QUERY first', patch: { dir: 'ask', cmd: 0x1a, value: seen, rw: 0 } }],
       });
     }
 
@@ -209,7 +209,7 @@ export function tellStory(trip: Trip): Story {
       const seen = byteItems(trip)[1].wire;
       return story({
         board: { main: 'REFUSED', sub: 'READ ONLY' },
-        say: `${nameOf(seen)} is something you can ask for, not something you can set. The chip refuses the data.`,
+        say: `You can ask for ${nameOf(seen)}, but you cannot set it. The chip refuses the data.`,
         rule: 'The spec leaves the exact flag open. This chip raises STATUS_CML bit 7, as TI’s TPS546D24A does.',
         suggestions: [{ label: 'Ask instead', patch: { dir: 'ask' } }, seeCml],
       });
@@ -219,7 +219,7 @@ export function tellStory(trip: Trip): Story {
       return story({
         board: { main: 'FF', sub: 'NOTHING TO READ' },
         mood: 'surprised',
-        say: `${nameOf(msg.cmd)} is an order, not a question. There is nothing to read, so the chip sends ones.`,
+        say: `${nameOf(msg.cmd)} is an order, not a question. With nothing to read, the chip sends ones.`,
         rule: 'PMBus 1.3.1 Part II, 10.8.6: reading more bytes than a chip has returns FF and raises STATUS_CML bit 1.',
         suggestions: [{ label: 'Tell instead', patch: { dir: 'tell' } }, seeCml],
       });
@@ -227,15 +227,15 @@ export function tellStory(trip: Trip): Story {
     case 'bad-data': {
       const cmd = byteItems(trip)[1].wire;
       const reasons: Record<number, string> = {
-        0x00: 'This chip has outputs 0 and 1. FF means both. Anything else is a page that is not there.',
-        0x01: 'That mix of bits is not a switch position this chip supports.',
+        0x00: 'This chip only has outputs 0 and 1, plus FF for both.',
+        0x01: 'That mix of bits is not a switch position this chip has.',
         0x10: 'Only 00, 20, 40 and 80 are lock levels.',
         0x20: 'This chip’s voltage ruler is fixed. You can read it, but not change it.',
-        0x3b: 'This fan runs from 0 to 6000 rpm. That speed is outside its range.',
+        0x3b: 'This fan only runs from 0 to 6000 rpm.',
       };
       return story({
         board: { main: 'REFUSED', sub: 'BAD DATA' },
-        say: `${zapped ? 'Static changed the data. ' : ''}${reasons[cmd] ?? 'The chip cannot use that value.'} It leaves the ninth beat high.`,
+        say: `${zapped ? 'Static changed the data. ' : ''}${reasons[cmd] ?? 'The chip cannot use that value.'} So: NACK.`,
         rule:
           cmd === 0x3b
             ? 'PMBus 1.3.1 Part II, 10.9.4: a chip may refuse a value it cannot reach. It raises STATUS_CML bit 6.'
@@ -251,10 +251,10 @@ export function tellStory(trip: Trip): Story {
         tone: zapped ? 'note' : 'bad',
         mood: zapped ? 'proud' : 'worried',
         say: zapped
-          ? 'The check byte does not match what arrived, so the chip threw the whole message away. Nothing changed. That is PEC doing its job.'
-          : `The chip already had all its data, so it took ${hex(last.wire)} for a check byte. It does not match, so the whole message is ignored.`,
+          ? 'The check byte does not match, so the chip threw the whole message away. That is PEC doing its job.'
+          : `The chip had all its data, so it took ${hex(last.wire)} for a check byte. Wrong sum, so it ignores the lot.`,
         rule: 'PMBus 1.3.1 Part II, 10.8.1: refuse the PEC byte, ignore the message, and raise STATUS_CML bit 5.',
-        suggestions: zapped ? [{ label: 'Send it again, no static', patch: { zap: null } }, { label: 'Try without PEC', patch: { pec: false } }] : [{ label: 'Send the right number', patch: { extra: 0 } }, seeCml],
+        suggestions: zapped ? [{ label: 'Resend clean', patch: { zap: null } }, { label: 'PEC off', patch: { pec: false } }] : [{ label: 'Fix the length', patch: { extra: 0 } }, seeCml],
       });
     }
 
@@ -264,26 +264,26 @@ export function tellStory(trip: Trip): Story {
         tone: zapped ? 'note' : 'bad',
         mood: zapped ? 'proud' : 'worried',
         say: zapped
-          ? `The check byte should be ${hex(trip.pec!.expected)}. It is ${hex(byteItems(trip).at(-1)!.wire)}. The host throws the reading away and asks again.`
-          : 'The host stopped at the wrong byte, so the byte it treated as a check byte was really data.',
+          ? `The check byte is ${hex(byteItems(trip).at(-1)!.wire)} and should be ${hex(trip.pec!.expected)}. The host throws the reading away and can ask again.`
+          : 'The host stopped one byte off, so it mistook a data byte for the check byte.',
         rule: 'SMBus 3.3.1, 6.4: the receiver works out the same CRC-8 and compares.',
-        suggestions: zapped ? [{ label: 'Send it again, no static', patch: { zap: null } }, { label: 'Try without PEC', patch: { pec: false } }] : [{ label: 'Read the right number', patch: { extra: 0 } }],
+        suggestions: zapped ? [{ label: 'Resend clean', patch: { zap: null } }, { label: 'PEC off', patch: { pec: false } }] : [{ label: 'Fix the length', patch: { extra: 0 } }],
       });
 
     case 'no-pec':
       return story({
         board: { main: 'NO PEC HERE', sub: 'GOT FF, NOT A CHECK' },
-        say: `${cap(chipName(chip!))} does not do PEC. It ran out of things to say and sent FF where the check byte should be.`,
+        say: `${cap(chipName(chip!))} does not do PEC. It ran out of data and sent FF where the check byte should be.`,
         rule: 'PMBus 1.3.1 Part II, 10.8.6: asking for PEC from a chip without it counts as reading too much. Read CAPABILITY bit 7 first.',
-        suggestions: [{ label: 'Turn PEC off', patch: { pec: false } }, { label: 'Ask what it can do', patch: { cmd: 0x19, dir: 'ask', pec: false, extra: 0 } }],
+        suggestions: [{ label: 'Turn PEC off', patch: { pec: false } }, { label: 'What can it do?', patch: { cmd: 0x19, dir: 'ask', pec: false, extra: 0 } }],
       });
 
     case 'over-read':
       return story({
         board: { main: `${trip.reply.map((b) => hex(b)).slice(0, 4).join(' ')}`, sub: 'ONE BYTE TOO MANY' },
-        say: 'You kept listening after the chip had finished. It fills the silence with ones and flags a fault.',
+        say: 'You kept listening after the chip was done. It fills the silence with ones and flags a fault.',
         rule: 'PMBus 1.3.1 Part II, 10.8.6: send FF for every extra byte and raise STATUS_CML bit 1.',
-        suggestions: [{ label: 'Read the right number', patch: { extra: 0 } }, seeCml],
+        suggestions: [{ label: 'Fix the length', patch: { extra: 0 } }, seeCml],
       });
 
     case 'too-many':
@@ -291,10 +291,10 @@ export function tellStory(trip: Trip): Story {
         board: { main: 'REFUSED', sub: 'ONE BYTE TOO MANY' },
         say:
           msg.pec && chip && !chip.pec
-            ? 'This chip does not do PEC, so your check byte is just one byte too many. It ignores the whole message.'
-            : 'You kept talking after the chip had all it needed. It refuses the extra byte and ignores the whole message.',
+            ? 'This chip does not do PEC, so your check byte is one byte too many. It ignores the message.'
+            : 'You kept talking after the chip had it all. It refuses the extra byte and ignores the message.',
         rule: 'PMBus 1.3.1 Part II, 10.8.5: refuse unexpected bytes, ignore the message, and raise STATUS_CML bit 6.',
-        suggestions: msg.pec && chip && !chip.pec ? [{ label: 'Turn PEC off', patch: { pec: false } }] : [{ label: 'Send the right number', patch: { extra: 0 } }, seeCml],
+        suggestions: msg.pec && chip && !chip.pec ? [{ label: 'Turn PEC off', patch: { pec: false } }] : [{ label: 'Fix the length', patch: { extra: 0 } }, seeCml],
       });
 
     case 'too-few':
@@ -302,9 +302,9 @@ export function tellStory(trip: Trip): Story {
         board: { main: 'NO CHANGE', sub: 'ONE BYTE SHORT' },
         tone: 'note',
         mood: 'thinking',
-        say: 'You stopped before the chip had everything it needs. It shrugs, forgets the half message and changes nothing.',
+        say: 'You stopped too soon. The chip forgets the half message and changes nothing.',
         rule: 'PMBus 1.3.1 Part II, 10.8.4: stopping early is preferred not to count as a fault.',
-        suggestions: [{ label: 'Send the right number', patch: { extra: 0 } }],
+        suggestions: [{ label: 'Fix the length', patch: { extra: 0 } }],
       });
 
     case 'bad-count':
@@ -335,22 +335,21 @@ function toldStory(trip: Trip, story: Make, readBack: Suggestion, calm: Suggesti
   const place = placeName(chip);
   const d = decode(cmd, data, chip.kind === 'power' ? chip.mode : 0x17);
   const zapped = wasZapped(trip);
-  const zapNote = zapped ? 'Static changed the message and nobody noticed. ' : '';
-  const willZap = zapped ? 'Static will change this on the way, and without PEC nobody will notice. ' : '';
+  const zapNote = zapped ? 'Static changed it and nobody noticed. ' : '';
+  const willZap = zapped ? 'Static will slip through unnoticed. ' : '';
   const tripped = chip.kind === 'power' && after.kind === 'power'
     ? after.rails.filter((r, i) => r.latchedOff && !chip.rails[i].latchedOff)
     : [];
-  const status: Suggestion = { label: 'Ask what is wrong', patch: { dir: 'ask', cmd: 0x79, zap: null } };
+  const status: Suggestion = { label: 'What is wrong?', patch: { dir: 'ask', cmd: 0x79, zap: null } };
 
   if (tripped.length) {
-    const held = effect?.kind === 'number' && effect.clamped && after.kind === 'power' ? `VOUT_MAX held it at ${formatVolts(railLimit(after))} V, and even that ` : 'That ';
     return story({
       board: { main: 'SHUT DOWN', sub: `${tripped[0].name.toUpperCase()} IS OFF` },
       mood: 'alarm',
-      tease: `${willZap}Careful. That crosses a shutdown limit, so the chip will switch ${tripped[0].name.toLowerCase()} off to protect it.`,
-      say: `${zapNote}${held}crossed a shutdown limit, so the chip switched ${tripped[0].name.toLowerCase()} off. It stays off until you fix the setting, then send off and on.`,
+      tease: `${zapped ? 'Static makes this worse. ' : 'Careful. '}That is past a shutdown limit, so the chip will switch ${tripped[0].name.toLowerCase()} off.`,
+      say: `${zapped ? 'Static did that. ' : ''}Past the shutdown limit, so ${tripped[0].name.toLowerCase()} is off. Fix the setting, then send off and on.`,
       rule: 'PMBus 1.3.1 Part II, 10.7: after a fault shutdown, command the output off and then on. Shutting down is this chip’s set response.',
-      suggestions: [status, { label: 'See the voltage flags', patch: { dir: 'ask', cmd: 0x7a, zap: null } }],
+      suggestions: [{ ...status, label: 'What broke?' }, { label: 'See flags', patch: { dir: 'ask', cmd: 0x7a, zap: null } }],
       decode: d,
     });
   }
@@ -361,10 +360,10 @@ function toldStory(trip: Trip, story: Make, readBack: Suggestion, calm: Suggesti
         board: { main: 'NO CHANGE', sub: 'SETTINGS LOCKED' },
         tone: 'note',
         mood: 'thinking',
-        tease: 'The settings are locked. This chip will nod at every byte and then change nothing.',
-        say: 'Every byte got a nod, yet nothing changed: the settings are locked. An ACK means “got the byte”, not “did it”. Always read back.',
+        tease: 'The settings are locked. This chip will ACK every byte and then change nothing.',
+        say: 'Every byte got an ACK, yet nothing changed. The settings are locked, and an ACK only means “got it”.',
         rule: 'The spec does not say how a blocked write should look. This chip stays quiet, as the MAX34440 does.',
-        suggestions: [readBack, { label: 'Unlock the settings', patch: { dir: 'tell', cmd: 0x10, value: 0x00 } }],
+        suggestions: [readBack, { label: 'Unlock it', patch: { dir: 'tell', cmd: 0x10, value: 0x00 } }],
         decode: d,
       });
     case 'page': {
@@ -374,7 +373,7 @@ function toldStory(trip: Trip, story: Make, readBack: Suggestion, calm: Suggesti
         tone: 'good',
         mood: 'happy',
         tease: effect.page === 0xff ? 'This points every later command at both outputs.' : `This points every later command at output ${effect.page}, the ${name.toLowerCase()} rail.`,
-        say: effect.page === 0xff ? 'From now on, every order goes to both outputs. Questions get output 0’s answer on this chip.' : `From now on you are talking about output ${effect.page}, the ${name.toLowerCase()} rail. One address, two outputs.`,
+        say: effect.page === 0xff ? 'From now on, every order goes to both outputs. Questions get output 0’s answer.' : `From now on, output ${effect.page} is the one that listens: the ${name.toLowerCase()} rail.`,
         rule: effect.page === 0xff ? 'PMBus 1.3.1 Part II, 11.10: FF applies commands to all outputs. Reads from page 0 are this chip’s choice, as on the LTC3880.' : 'PMBus 1.3.1 Part II, 11.10: PAGE picks which output the next commands reach.',
         suggestions: [{ label: 'How many volts here?', patch: { dir: 'ask', cmd: 0x8b, zap: null } }],
         decode: d,
@@ -387,7 +386,7 @@ function toldStory(trip: Trip, story: Make, readBack: Suggestion, calm: Suggesti
           board: { main: 'STILL OFF', sub: 'SWITCH OFF FIRST' },
           tone: 'note',
           mood: 'thinking',
-          say: `${cap(what)} shut down to stay safe, and it was never told to switch off. Send “off” first, then “on”.`,
+          say: `${cap(what)} shut itself down, and you never told it to switch off. Send “off” first, then “on”.`,
           rule: 'PMBus 1.3.1 Part II, 10.7: a unit that shut down for a fault restarts only after off, then on.',
           suggestions: [{ label: 'Off first', patch: { value: 0x00 } }],
           decode: d,
@@ -423,15 +422,15 @@ function toldStory(trip: Trip, story: Make, readBack: Suggestion, calm: Suggesti
             ? 'The flags went down and popped straight back up. Clearing a flag does not fix what caused it.'
             : 'Some flags are still up, either because you left them or because the trouble is still there.',
           rule: 'PMBus 1.3.1 Part II, 15.1: if the fault is still present, the bit is set again at once.',
-          suggestions: [status, { label: 'Make everything normal', trouble: { climate: 'normal', overload: false, brownout: false, jam: false } }],
+          suggestions: [status, { label: 'Calm it down', trouble: { climate: 'normal', overload: false, brownout: false, jam: false } }],
         });
       }
       return story({
         board: { main: 'ALL CLEAR', sub: effect.nothing ? 'NOTHING WAS UP' : 'FLAGS TAKEN DOWN' },
         tone: 'good',
         mood: 'happy',
-        tease: effect.nothing ? 'No flags are up, so this has nothing to clear.' : 'This takes the flags down and quiets the bell. Read them first, or the evidence is gone.',
-        say: effect.nothing ? 'No flags were up, so there was nothing to clear.' : 'Flags down, bell quiet. Good thing you read them first, because now the evidence is gone.',
+        tease: effect.nothing ? 'No flags are up, so this has nothing to clear.' : 'This takes the flags down and quiets the bell. Read them first, because it also wipes the evidence.',
+        say: effect.nothing ? 'No flags were up, so there was nothing to clear.' : 'Flags down, bell quiet. The evidence is gone too, so always read flags before you clear them.',
         rule: effect.all ? 'PMBus 1.3.1 Part II, 15.1: CLEAR_FAULTS clears every status bit at once.' : 'PMBus 1.3.1 Part II, 10.2.4: writing a 1 to a status bit clears it.',
         suggestions: effect.nothing ? [{ label: 'Heat up the chip', trouble: { climate: 'hot' } }] : [status],
       });
@@ -460,7 +459,7 @@ function toldStory(trip: Trip, story: Make, readBack: Suggestion, calm: Suggesti
         mood: 'thinking',
         say: 'These flags are only a summary. Clear the detail register behind each one, or use CLEAR_FAULTS.',
         rule: 'PMBus 1.3.1 Part II, 10.2.5: only BUSY and UNKNOWN can be cleared here directly.',
-        suggestions: [{ label: 'Clear all the flags', patch: { dir: 'tell', cmd: 0x03 } }],
+        suggestions: [{ label: 'Clear the flags', patch: { dir: 'tell', cmd: 0x03 } }],
       });
   }
 
@@ -474,7 +473,7 @@ function toldStory(trip: Trip, story: Make, readBack: Suggestion, calm: Suggesti
       tease: `${willZap}That is more than VOUT_MAX allows. The chip will stop at ${max} V and raise a flag.`,
       say: `${zapNote}You asked for ${valueText(d)}. VOUT_MAX is a guard rail, so the chip stopped at ${max} V and raised a flag.`,
       rule: 'PMBus 1.3.1 Part II, 13.5: hold at VOUT_MAX and raise STATUS_VOUT bit 3.',
-      suggestions: [{ label: 'See the voltage flags', patch: { dir: 'ask', cmd: 0x7a, zap: null } }],
+      suggestions: [{ label: 'See the flags', patch: { dir: 'ask', cmd: 0x7a, zap: null } }],
       decode: d,
     });
   }
@@ -549,7 +548,7 @@ function askedStory(trip: Trip, story: Make, calm: Suggestion): Story {
       mood: 'thinking',
       say: `The extra byte, ${hex(reply.at(-1)!)}, is not junk. This chip knows PEC, so when you keep listening it sends its check byte.`,
       rule: 'SMBus 3.3.1, 6.4: PEC is one more byte after the data. The host decides whether to read it.',
-      suggestions: [{ label: 'Read the right number', patch: { extra: 0 } }, { label: 'Turn PEC on', patch: { extra: 0, pec: true } }],
+      suggestions: [{ label: 'Fix the length', patch: { extra: 0 } }, { label: 'Turn PEC on', patch: { extra: 0, pec: true } }],
       decode: d,
     });
   }
@@ -560,7 +559,7 @@ function askedStory(trip: Trip, story: Make, calm: Suggestion): Story {
       mood: 'thinking',
       say: 'You stopped listening one byte early. The chip does not mind, but half an answer can look like a whole one.',
       rule: 'PMBus 1.3.1 Part II, 10.8.4: stopping early is preferred not to count as a fault.',
-      suggestions: [{ label: 'Read the right number', patch: { extra: 0 } }],
+      suggestions: [{ label: 'Fix the length', patch: { extra: 0 } }],
       decode: d,
     });
   }
@@ -582,27 +581,27 @@ function askedStory(trip: Trip, story: Make, calm: Suggestion): Story {
       if (off) return ok(`Zero volts. ${cap(place)} is switched off.`, { mood: 'thinking', suggestions: [{ label: 'Switch it on', patch: { dir: 'tell', cmd: 0x01, value: 0x80 } }, go('Ask why', 0x79)] });
       const n = d.kind === 'volts' ? d.raw : 0;
       return ok(`${cap(place === 'both rails' ? 'the processor rail' : place)} is making ${v}. The chip sent ${n} counts, and each count is 1/${2 ** -(d.kind === 'volts' ? d.exponent : 9)} of a volt.`, {
-        suggestions: [{ label: 'Change the voltage', patch: { dir: 'tell', cmd: 0x21 } }, go('Which ruler is that?', 0x20)],
+        suggestions: [{ label: 'Change it', patch: { dir: 'tell', cmd: 0x21 } }, go('Which ruler?', 0x20)],
       });
     }
     case 0x8c:
       return ok(off ? 'No current. The output is switched off.' : `${v} is flowing into ${chip.kind === 'power' && chip.id === 'light' ? 'the lamp' : `the ${activeRail(chip as PowerChip).name.toLowerCase()}`}.${over(chip, 'ocWarn', d) ? ' That is over the warning line.' : ''}`, {
         mood: over(chip, 'ocWarn', d) ? 'worried' : 'happy',
-        suggestions: over(chip, 'ocWarn', d) ? [go('What do the flags say?', 0x7b), go('Did the voltage sag?', 0x8b)] : [go('How many watts is that?', 0x96)],
+        suggestions: over(chip, 'ocWarn', d) ? [go('See the flags', 0x7b), go('Did volts sag?', 0x8b)] : [go('How many watts is that?', 0x96)],
       });
     case 0x8d: {
       const hot = over(chip, 'otWarn', d);
       const cold = d.kind === 'linear11' && d.value < 0;
       return ok(hot ? `${v}. That is over the warning line, so the chip is ringing the bell.` : cold ? `${v}. LINEAR11 can go below zero because it keeps a sign bit.` : `${v}. Warm to the touch, and well inside its limits.`, {
         mood: hot ? 'worried' : cold ? 'surprised' : 'happy',
-        suggestions: hot || cold ? [go('What do the flags say?', 0x7d)] : [go('Where is the warning line?', 0x51)],
+        suggestions: hot || cold ? [go('See the flags', 0x7d)] : [go('Where is the warning line?', 0x51)],
       });
     }
     case 0x88: {
       const lowSupply = d.kind === 'linear11' && chip.kind === 'power' && d.value < decodeLinear11(chip.vinUvWarn).value;
       return ok(lowSupply ? `Only ${v} is coming in. That is under the warning line.` : `${v} is coming in. The chip turns it into ${chip.kind === 'power' && chip.id === 'light' ? 'the lower voltage the lamp needs' : 'the lower voltages the town needs'}.`, {
         mood: lowSupply ? 'worried' : 'happy',
-        suggestions: lowSupply ? [go('What do the flags say?', 0x7c)] : [go('How many come out?', 0x8b)],
+        suggestions: lowSupply ? [go('See the flags', 0x7c)] : [go('How many come out?', 0x8b)],
       });
     }
     case 0x96: {
@@ -614,7 +613,7 @@ function askedStory(trip: Trip, story: Make, calm: Suggestion): Story {
       const still = d.kind === 'linear11' && d.value === 0;
       return ok(still ? 'Zero. The fan is not turning.' : `${v}. The exponent is positive this time, because fan speeds are big numbers.`, {
         mood: still ? 'worried' : 'happy',
-        suggestions: still ? [go('What do the flags say?', 0x81)] : [{ label: 'Change the speed', patch: { dir: 'tell', cmd: 0x3b } }],
+        suggestions: still ? [go('See the flags', 0x81)] : [{ label: 'Change the speed', patch: { dir: 'tell', cmd: 0x3b } }],
       });
     }
     case 0x78:
@@ -707,11 +706,11 @@ function flagStory(
     );
   }
   const proof: Record<number, [string, number]> = {
-    0x7a: ['Measure the voltage', 0x8b],
-    0x7b: ['Measure the current', 0x8c],
-    0x7c: ['Measure the supply', 0x88],
-    0x7d: ['Measure the temperature', 0x8d],
-    0x81: ['Measure the speed', 0x90],
+    0x7a: ['Measure it', 0x8b],
+    0x7b: ['Measure it', 0x8c],
+    0x7c: ['Measure it', 0x88],
+    0x7d: ['Measure it', 0x8d],
+    0x81: ['Measure it', 0x90],
   };
   const next = proof[cmd];
   const [worst, ...others] = d.set;
@@ -719,7 +718,7 @@ function flagStory(
   return ok(`Bit ${worst.bit}, ${worst.name}: ${worst.full ?? worst.plain}.${more}`, {
     tone: 'note',
     mood: 'worried',
-    suggestions: [...(next ? [go(next[0], next[1])] : []), { label: 'Clear all the flags', patch: { dir: 'tell', cmd: 0x03 } }],
+    suggestions: [...(next ? [go(next[0], next[1])] : []), { label: 'Clear the flags', patch: { dir: 'tell', cmd: 0x03 } }],
   });
 }
 
@@ -751,7 +750,8 @@ function explainByte(trip: Trip, b: ByteItem): Note {
   const wire = hex(b.wire);
   const addr = b.wire >> 1;
   const target = chipAt(trip.before, addr);
-  const zap = b.zapBit === null ? '' : `Static flipped bit ${b.zapBit}: ${hex(b.sent)} left, ${wire} arrived. `;
+  const hit = b.zapBit !== null;
+  const zap = hit ? `Static flipped bit ${b.zapBit}: ${hex(b.sent)} left, ${wire} arrived.` : '';
   const chipAck = (yes: string, no: string) => (b.ack ? { title: 'ACK', text: yes } : { title: 'NACK', text: no });
   const hostAck = b.ack
     ? { title: 'ACK from the host', text: 'The host pulls SDA low: got it, keep going.' }
@@ -765,10 +765,12 @@ function explainByte(trip: Trip, b: ByteItem): Note {
       return {
         tag: `0x${hex(addr)} + ${read ? 'R' : 'W'}`,
         title: read ? 'Address, then read' : 'Address, then write',
-        text: `${zap}${(b.wire >> 1).toString(2).padStart(7, '0')} is ${bell ? 'the “who rang?” address' : at(addr)}. The last bit is ${read ? '1 for read, so the chip talks next' : '0 for write, so the host keeps talking'}.`,
+        text: hit
+          ? `${zap} That reads as ${at(addr)}, then ${read ? 'read' : 'write'}.`
+          : `${addr.toString(2).padStart(7, '0')} is ${bell ? 'the “who rang?” address' : at(addr)}. The last bit is ${read ? '1 for read, so the chip talks next' : '0 for write, so the host keeps talking'}.`,
         ninth: chipAck(
           bell ? 'Whoever rang the bell pulls SDA low.' : `${target ? cap(target.label) : at(addr)} pulls SDA low: I’m here.`,
-          bell ? 'Nobody is ringing, so nobody answers.' : 'Nobody pulls SDA low. No chip has this address.',
+          bell ? 'Nobody is ringing, so nobody answers.' : 'No chip has this address, so SDA stays high.',
         ),
       };
     }
@@ -776,21 +778,21 @@ function explainByte(trip: Trip, b: ByteItem): Note {
       return {
         tag: isReserved(b.wire) ? 'reserved' : nameOf(b.wire),
         title: 'Command',
-        text: `${zap}${wire} means ${isReserved(b.wire) ? 'nothing yet: the code is reserved' : nameOf(b.wire)}.${infoFor(b.wire) ? ` ${(msg.dir === 'ask' ? infoFor(b.wire)?.ask : infoFor(b.wire)?.tell) ?? ''}` : ''}`,
+        text: `${zap}${hit ? ' ' : ''}${wire} means ${isReserved(b.wire) ? 'nothing yet: the code is reserved' : nameOf(b.wire)}.${hit ? '' : plainly(b.wire, msg.dir)}`,
         ninth: chipAck('The chip knows this one.', b.acker === 'nobody' ? 'The chip thinks it should be talking, so it does not answer.' : 'The chip does not support it, so it leaves SDA high.'),
       };
     case 'count':
       return {
         tag: 'count',
         title: 'Count',
-        text: `${zap}${plural(b.wire, 'byte')} will follow. A count tells the listener when to stop.`,
+        text: hit ? `${zap} That promises ${plural(b.wire, 'byte')}.` : `${plural(b.wire, 'byte')} will follow. A count tells the listener when to stop.`,
         ninth: b.driver === 'host' ? chipAck('Got it.', 'The chip did not expect this.') : hostAck,
       };
     case 'alert':
       return {
         tag: 'who rang',
         title: 'The caller’s address',
-        text: `${zap}${wire} is ${at(addr)} moved up one place. The top seven bits name the chip that rang.`,
+        text: hit ? `${zap} That reads as ${at(addr)}.` : `${wire} is ${at(addr)} moved up one place. The top seven bits name the chip that rang.`,
         ninth: hostAck,
       };
     case 'pec':
@@ -799,23 +801,26 @@ function explainByte(trip: Trip, b: ByteItem): Note {
         title: 'PEC check byte',
         text: b.filler
           ? 'This chip has no check byte to send, so the line reads as all ones.'
-          : `${zap}A checksum of every byte before it. If one bit changed on the way, the sums will not match.`,
-        ninth: b.driver === 'host' ? chipAck('The chip worked out the same number. Nothing changed on the way.', 'The chip worked out a different number, or did not expect this byte.') : { title: 'NACK from the host', text: 'Last byte, so the host leaves SDA high: that is plenty, thanks.' },
+          : hit
+            ? `${zap} This time the checksum itself got hit.`
+            : 'A checksum of every byte before it. If one bit changes on the way, the sums will not match.',
+        ninth: b.driver === 'host' ? chipAck('The chip worked out the same number.', trip.result === 'bad-pec' ? 'The chip’s own sum is different, so it refuses.' : 'This chip did not expect a check byte.') : { title: 'NACK from the host', text: 'Last byte, so the host leaves SDA high: that is plenty, thanks.' },
       };
     case 'data': {
       if (b.filler)
-        return { tag: 'all ones', title: 'All ones', text: `${zap}Nobody is pulling the line low, so every bit reads as 1.`, ninth: hostAck };
+        return { tag: 'all ones', title: 'All ones', text: `${zap}${hit ? ' ' : ''}Nobody is pulling the line low, so every bit reads as 1.`, ninth: hostAck };
       const whole = wordAround(trip, b);
       if (b.part === 'ask')
-        return { tag: isReserved(b.wire) ? 'reserved' : nameOf(b.wire), title: 'The code you are asking about', text: `${zap}${wire} is ${nameOf(b.wire)}.`, ninth: chipAck('Got it.', 'The chip did not expect this.') };
+        return { tag: isReserved(b.wire) ? 'reserved' : nameOf(b.wire), title: 'The code you are asking about', text: `${zap}${hit ? ' ' : ''}${wire} is ${nameOf(b.wire)}.`, ninth: chipAck('Got it.', 'The chip did not expect this.') };
       if (typeof b.part === 'number')
-        return { tag: `“${printable(b.wire)}”`, title: `Letter ${b.part + 1}`, text: `${zap}${wire} is the letter ${printable(b.wire)} in ASCII.`, ninth: hostAck };
-      const text = {
-        only: `${zap}${wire} is ${b.wire.toString(2).padStart(8, '0')} in binary.`,
-        low: `${zap}The small end goes first.${whole === null ? '' : ` ${wire} is the right-hand half of 0x${hexWord(whole)}.`}`,
-        high: `${zap}The big end goes second.${whole === null ? '' : ` Put it in front and you get 0x${hexWord(whole)}, which is ${whole}.`}`,
-        extra: `${zap}One byte more than the command calls for.`,
+        return { tag: `“${printable(b.wire)}”`, title: `Letter ${b.part + 1}`, text: `${zap}${hit ? ' ' : ''}${wire} is the letter ${printable(b.wire)} in ASCII.`, ninth: hostAck };
+      const plain = {
+        only: `${wire} is ${b.wire.toString(2).padStart(8, '0')} in binary.`,
+        low: `The small end goes first.${whole === null ? '' : ` ${wire} is the right-hand half of 0x${hexWord(whole)}.`}`,
+        high: `The big end goes second.${whole === null ? '' : ` Put it in front and you get 0x${hexWord(whole)}, which is ${whole}.`}`,
+        extra: 'One byte more than the command calls for.',
       }[b.part];
+      const text = hit ? `${zap}${whole === null ? '' : ` The number becomes 0x${hexWord(whole)}.`}` : plain;
       const tag = { only: 'data', low: 'low byte', high: 'high byte', extra: 'extra byte' }[b.part];
       return {
         tag,
@@ -825,6 +830,13 @@ function explainByte(trip: Trip, b: ByteItem): Note {
       };
     }
   }
+}
+
+/** The friendly label as a full sentence, with a space in front. */
+function plainly(code: number, dir: 'ask' | 'tell'): string {
+  const info = infoFor(code);
+  if (dir === 'ask') return info?.ask ? ` ${info.ask}` : '';
+  return info?.tell ? ` ${info.tell}.` : '';
 }
 
 function wordAround(trip: Trip, b: ByteItem): number | null {

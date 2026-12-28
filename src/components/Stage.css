@@ -1,0 +1,110 @@
+.stage {
+  position: relative;
+  height: var(--stage-h);
+  container-type: size;
+  overflow: hidden;
+  background: linear-gradient(180deg, #14303f 0%, #1a344d 16%, #2b566e 38%, #456f7d 52%, #7d8d85 62%, #b69a80 70%);
+  isolation: isolate;
+}
+
+/* The scene is drawn on a 1318 by 336 grid and scaled to fit both ways. */
+.stage__in,
+.stage__hills,
+.stage__track,
+.sky {
+  --px: min(calc(100cqh / 336), calc(min(100cqw - 2 * var(--gutter), var(--page)) / 1318));
+}
+
+.stage__in {
+  position: absolute;
+  inset: 0;
+  width: calc(100cqw - 2 * var(--gutter));
+  max-width: var(--page);
+  margin: 0 auto;
+}
+
+.stage__hills {
+  --tile: calc(1010 * var(--px));
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(300 * var(--px));
+  background: url('../assets/art/hills.webp') 0 calc(100% + 92 * var(--px)) / calc(2 * var(--tile)) auto repeat-x;
+  animation: drift 150s linear infinite paused;
+}
+
+.stage[data-moving] .stage__hills,
+.stage[data-moving] .stage__track::before,
+.stage[data-moving] .wagon__wheel {
+  animation-play-state: running;
+}
+
+@keyframes drift {
+  to {
+    background-position-x: calc(2 * var(--tile));
+  }
+}
+
+.sky {
+  position: absolute;
+  inset: 0;
+}
+
+.sky__star {
+  position: absolute;
+  border-radius: 50%;
+  background: #fbefcb;
+  animation: twinkle 6s ease-in-out infinite;
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.sky__moon {
+  position: absolute;
+  top: 8%;
+  left: 53.5%;
+  width: calc(76 * var(--px));
+  filter: drop-shadow(0 0 22px rgb(251 239 203 / 0.45));
+}
+
+/* --- Two rails on sleepers, like the two wires of the bus --- */
+
+.stage__track {
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(41 * var(--px));
+  background: linear-gradient(180deg, transparent calc(8 * var(--px)), #0b2431 calc(8 * var(--px)));
+}
+
+.stage__track::before {
+  content: '';
+  position: absolute;
+  inset: calc(5 * var(--px)) 0 auto;
+  height: calc(9 * var(--px));
+  background: repeating-linear-gradient(90deg, #6b4524 0 calc(13 * var(--px)), transparent calc(13 * var(--px)) calc(26 * var(--px)));
+  background-size: calc(26 * var(--px)) 100%;
+  animation: sleepers 150ms linear infinite paused;
+}
+
+.stage__track::after {
+  content: '';
+  position: absolute;
+  inset: calc(2 * var(--px)) 0 auto;
+  height: calc(8 * var(--px));
+  border-block: calc(3 * var(--px)) solid #cfdfe2;
+  border-bottom-color: #8fb0b8;
+  box-shadow: 0 calc(-1.4 * var(--px)) 0 var(--outline), 0 calc(1.4 * var(--px)) 0 var(--outline);
+}
+
+@keyframes sleepers {
+  to {
+    background-position-x: calc(26 * var(--px));
+  }
+}

@@ -1,0 +1,106 @@
+.bubble {
+  position: absolute;
+  z-index: 6;
+  left: 0;
+  bottom: calc(188 * var(--px));
+  display: grid;
+  gap: calc(6 * var(--px));
+  width: calc(372 * var(--px));
+  padding: calc(10 * var(--px)) calc(14 * var(--px)) calc(11 * var(--px));
+  border: calc(3 * var(--px)) solid var(--outline);
+  border-radius: calc(16 * var(--px));
+  background: var(--paper);
+  color: var(--navy);
+  font-size: max(13.5px, calc(14.5 * var(--px)));
+  font-weight: 650;
+  line-height: 1.33;
+  box-shadow: 0 calc(8 * var(--px)) calc(22 * var(--px)) rgb(4 20 30 / 0.4);
+}
+
+.bubble::before,
+.bubble::after {
+  content: '';
+  position: absolute;
+  left: calc(150 * var(--px));
+  top: 100%;
+  border: calc(12 * var(--px)) solid transparent;
+  border-top-color: var(--outline);
+  border-bottom: 0;
+}
+
+.bubble::after {
+  left: calc(154 * var(--px));
+  top: calc(100% - 1 * var(--px));
+  border-width: calc(8 * var(--px)) calc(8 * var(--px)) 0;
+  border-top-color: var(--paper);
+}
+
+.bubble p {
+  text-wrap: pretty;
+}
+
+.bubble__title {
+  color: var(--teal);
+  font: 400 calc(17 * var(--px)) / 1.1 var(--display);
+}
+
+.bubble__ninth {
+  padding-top: calc(5 * var(--px));
+  border-top: 1.5px dashed var(--line);
+}
+
+.bubble__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(6 * var(--px));
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 26px;
+  padding: 3px 11px;
+  border: 2px solid var(--outline);
+  border-radius: 13px;
+  background: var(--gold);
+  font-size: max(12.5px, calc(13 * var(--px)));
+  font-weight: 800;
+  line-height: 1.15;
+  transition: background-color 120ms;
+}
+
+.chip:hover {
+  background: var(--gold-2);
+}
+
+.chip--why {
+  border-color: var(--line);
+  background: transparent;
+  color: var(--ink-2);
+}
+
+.chip--why:hover {
+  background: var(--sand);
+}
+
+.bubble__close {
+  position: absolute;
+  top: calc(6 * var(--px));
+  right: calc(6 * var(--px));
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  color: var(--ink-2);
+}
+
+.bubble__close:hover {
+  background: var(--sand);
+  color: var(--navy);
+}
+
+.bubble[data-kind='note'] {
+  gap: calc(4 * var(--px));
+}

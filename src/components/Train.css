@@ -1,0 +1,537 @@
+.train {
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(196 * var(--px));
+  pointer-events: none;
+}
+
+.train__scroll {
+  height: 100%;
+  overflow: auto hidden;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+.train__scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.train[data-more-right] .train__scroll {
+  mask-image: linear-gradient(90deg, #000 calc(100% - 60 * var(--px)), transparent);
+}
+
+.train__row {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  width: max-content;
+  height: 100%;
+  padding-right: calc(14 * var(--px));
+}
+
+.car {
+  position: relative;
+  flex: none;
+  width: calc(149 * var(--px));
+  height: 100%;
+}
+
+.car > *,
+.wagon > * {
+  pointer-events: auto;
+}
+
+.car--loco {
+  position: sticky;
+  z-index: 3;
+  left: 0;
+  width: calc(248 * var(--px));
+  pointer-events: none;
+}
+
+.car--loco .pip {
+  position: absolute;
+  bottom: calc(33 * var(--px));
+  left: calc(14 * var(--px));
+  width: calc(220 * var(--px));
+  pointer-events: none;
+}
+
+.car__hit {
+  position: absolute;
+  inset: 24% 4% 12%;
+  border-radius: calc(10 * var(--px));
+}
+
+.car__hit[data-picked] {
+  box-shadow: 0 0 0 calc(3 * var(--px)) var(--sky);
+}
+
+.car[data-behind] {
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 160ms, visibility 0s 160ms;
+}
+
+/* --- Wagons --- */
+
+.wagon {
+  --body: var(--blue);
+  --roof: #174766;
+  --shine: #3f86b3;
+  position: absolute;
+  left: 0;
+  bottom: calc(37 * var(--px));
+  width: calc(128 * var(--px));
+  height: calc(86 * var(--px));
+  transition: opacity 200ms, filter 200ms;
+}
+
+.wagon[data-driver='chip'] {
+  --body: #007a72;
+  --roof: #04585a;
+  --shine: #41b0a4;
+}
+
+.wagon[data-driver='nobody'] {
+  --body: #4b6069;
+  --roof: #3a4b54;
+  --shine: #6f858e;
+}
+
+/* Roof */
+.wagon::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0 calc(-3 * var(--px)) auto;
+  height: calc(14 * var(--px));
+  border: calc(2.6 * var(--px)) solid var(--outline);
+  border-radius: calc(9 * var(--px)) calc(9 * var(--px)) calc(4 * var(--px)) calc(4 * var(--px));
+  background: linear-gradient(180deg, var(--shine) calc(3 * var(--px)), var(--roof) calc(3 * var(--px)));
+}
+
+/* Body with a gold belt */
+.wagon::after {
+  content: '';
+  position: absolute;
+  inset: calc(11 * var(--px)) 0 calc(19 * var(--px));
+  border: calc(2.6 * var(--px)) solid var(--outline);
+  border-radius: calc(4 * var(--px));
+  background: linear-gradient(180deg, transparent calc(100% - 7 * var(--px)), var(--gold) calc(100% - 7 * var(--px)) calc(100% - 4 * var(--px)), transparent calc(100% - 4 * var(--px))), var(--body);
+}
+
+.wagon__bits {
+  position: absolute;
+  z-index: 2;
+  top: calc(18 * var(--px));
+  left: calc(7 * var(--px));
+  right: calc(7 * var(--px));
+  display: grid;
+  grid-template-columns: repeat(4, 1fr) calc(4 * var(--px)) repeat(4, 1fr);
+  gap: calc(1.6 * var(--px));
+}
+
+.win {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: calc(20 * var(--px));
+  border: calc(1.6 * var(--px)) solid var(--outline);
+  border-radius: calc(3.5 * var(--px)) calc(3.5 * var(--px)) calc(1.5 * var(--px)) calc(1.5 * var(--px));
+  background: #0f2b39;
+  color: #86aab6;
+  font: 700 calc(12 * var(--px)) / 1 var(--mono);
+}
+
+.win:nth-child(5) {
+  grid-column: 6;
+}
+
+.win[data-on='1'] {
+  background: var(--gold-2);
+  color: var(--navy);
+  box-shadow: 0 0 calc(7 * var(--px)) rgb(255 212 116 / 0.65);
+}
+
+.win[data-zap] {
+  background: #ff6c4a;
+  color: #fff;
+  box-shadow: 0 0 calc(10 * var(--px)) #ff6c4a;
+}
+
+button.win {
+  cursor: crosshair;
+}
+
+button.win:hover {
+  outline: calc(2 * var(--px)) solid #ff8a6c;
+}
+
+.win__bolt {
+  position: absolute;
+  z-index: 3;
+  bottom: calc(100% - 1 * var(--px));
+  left: 50%;
+  width: calc(24 * var(--px));
+  height: calc(24 * var(--px));
+  margin-left: calc(-12 * var(--px));
+  color: #ff6c4a;
+  filter: drop-shadow(0 0 calc(1.5 * var(--px)) var(--outline)) drop-shadow(0 0 calc(8 * var(--px)) rgb(255 108 74 / 0.9));
+  animation: zap 1.4s steps(1) infinite;
+}
+
+@keyframes zap {
+  0%,
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+  46% {
+    transform: rotate(9deg) scale(1.12);
+  }
+  52% {
+    opacity: 0.35;
+  }
+  58% {
+    transform: rotate(-7deg);
+    opacity: 1;
+  }
+}
+
+.wagon__plate {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: calc(21.5 * var(--px));
+  display: flex;
+  gap: calc(5 * var(--px));
+  min-width: calc(44 * var(--px));
+  justify-content: center;
+  padding: calc(2 * var(--px)) calc(7 * var(--px)) calc(1 * var(--px));
+  border: calc(2.2 * var(--px)) solid var(--outline);
+  border-radius: calc(5 * var(--px));
+  background: var(--cream);
+  color: var(--navy);
+  font-size: calc(17 * var(--px));
+  line-height: 1.05;
+  transform: translateX(-50%);
+}
+
+.wagon__plate s {
+  color: #9a5b48;
+  text-decoration-thickness: calc(2 * var(--px));
+}
+
+.wagon__frame {
+  position: absolute;
+  bottom: calc(12 * var(--px));
+  left: calc(-2 * var(--px));
+  right: calc(-23 * var(--px));
+  height: calc(7 * var(--px));
+  border: calc(2 * var(--px)) solid var(--outline);
+  border-radius: calc(3 * var(--px));
+  background: #1b3f50;
+}
+
+.wagon__wheel {
+  position: absolute;
+  z-index: 1;
+  bottom: calc(-1 * var(--px));
+  left: calc(13 * var(--px));
+  width: calc(21 * var(--px));
+  height: calc(21 * var(--px));
+  background: url('../assets/art/wheel.webp') center / contain no-repeat;
+  animation: wheel-turn 420ms linear infinite paused;
+}
+
+.wagon__wheel + .wagon__wheel {
+  left: auto;
+  right: calc(13 * var(--px));
+}
+
+.wagon__hit {
+  position: absolute;
+  z-index: 1;
+  inset: 0 calc(-22 * var(--px)) 0 0;
+  border-radius: calc(8 * var(--px));
+}
+
+.wagon:hover {
+  filter: brightness(1.12);
+}
+
+.wagon[data-picked] .wagon__hit {
+  box-shadow: 0 0 0 calc(3 * var(--px)) var(--sky);
+}
+
+/* --- Ninth-beat signals --- */
+
+.signal {
+  position: absolute;
+  right: calc(1 * var(--px));
+  bottom: calc(37 * var(--px));
+  width: calc(20 * var(--px));
+  height: calc(86 * var(--px));
+  pointer-events: none !important;
+}
+
+.signal__post {
+  position: absolute;
+  bottom: calc(14 * var(--px));
+  left: calc(8 * var(--px));
+  width: calc(5 * var(--px));
+  height: calc(64 * var(--px));
+  border: calc(1.6 * var(--px)) solid var(--outline);
+  border-radius: calc(2 * var(--px));
+  background: #cfdfe2;
+}
+
+.signal__lamp {
+  position: absolute;
+  top: calc(2 * var(--px));
+  left: calc(1.5 * var(--px));
+  display: grid;
+  place-items: center;
+  width: calc(18 * var(--px));
+  height: calc(18 * var(--px));
+  border: calc(2.2 * var(--px)) solid var(--outline);
+  border-radius: 50%;
+  background: #50676f;
+  color: #fff;
+  font-size: calc(12 * var(--px));
+  line-height: 1;
+}
+
+.signal__arm {
+  position: absolute;
+  top: calc(26 * var(--px));
+  left: calc(8 * var(--px));
+  width: calc(16 * var(--px));
+  height: calc(9 * var(--px));
+  border: calc(2 * var(--px)) solid var(--outline);
+  border-radius: calc(2 * var(--px));
+  background: #8499a0;
+  transform: rotate(20deg);
+  transform-origin: calc(3 * var(--px)) 50%;
+  transition: transform 260ms var(--snap), background-color 160ms;
+}
+
+.signal[data-ack='yes'] .signal__lamp {
+  background: #1c8f5f;
+  box-shadow: 0 0 calc(9 * var(--px)) rgb(80 226 155 / 0.7);
+}
+
+.signal[data-ack='yes'] .signal__arm {
+  background: #35b57e;
+  transform: rotate(62deg);
+}
+
+.signal[data-ack='no'] .signal__lamp {
+  background: #d23c22;
+  box-shadow: 0 0 calc(10 * var(--px)) rgb(255 94 61 / 0.85);
+}
+
+.signal[data-ack='no'] .signal__arm {
+  background: #e2492f;
+  transform: rotate(0);
+}
+
+/* --- Events --- */
+
+.car--sign {
+  width: calc(31 * var(--px));
+}
+
+.sign {
+  position: absolute;
+  bottom: calc(58 * var(--px));
+  left: calc(1 * var(--px));
+  display: grid;
+  place-items: center;
+  width: calc(26 * var(--px));
+  height: calc(26 * var(--px));
+  border: calc(2.4 * var(--px)) solid var(--outline);
+  border-radius: calc(5 * var(--px));
+  background: var(--gold);
+  color: var(--navy);
+  font-size: calc(14 * var(--px));
+  pointer-events: none !important;
+}
+
+.sign::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: calc(50% - 2.5 * var(--px));
+  width: calc(5 * var(--px));
+  height: calc(20 * var(--px));
+  border: calc(1.6 * var(--px)) solid var(--outline);
+  background: #cfdfe2;
+}
+
+.car--sign .car__hit {
+  inset: auto 0 calc(36 * var(--px));
+  height: calc(52 * var(--px));
+}
+
+.car--stop {
+  width: calc(130 * var(--px));
+}
+
+.car--stop img {
+  position: absolute;
+  bottom: calc(36 * var(--px));
+  left: calc(-4 * var(--px));
+  width: calc(132 * var(--px));
+  height: auto;
+}
+
+.car__stop {
+  position: absolute;
+  bottom: calc(65 * var(--px));
+  left: calc(18 * var(--px));
+  width: calc(84 * var(--px));
+  color: var(--navy);
+  font: 400 calc(21 * var(--px)) / 1 var(--display);
+  letter-spacing: 0.04em;
+  text-align: center;
+  pointer-events: none !important;
+}
+
+.car--stop .car__hit {
+  inset: auto 0 calc(37 * var(--px));
+  height: calc(80 * var(--px));
+}
+
+/* --- Tags under the rails --- */
+
+.tag {
+  position: absolute;
+  bottom: calc(5 * var(--px));
+  left: calc(2 * var(--px));
+  max-width: calc(146 * var(--px));
+  overflow: hidden;
+  color: #d7e6ea;
+  font: 700 max(10.5px, calc(12 * var(--px))) / 1.3 var(--mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  letter-spacing: -0.02em;
+}
+
+.tag::before {
+  content: '';
+  display: inline-block;
+  width: calc(8 * var(--px));
+  height: calc(8 * var(--px));
+  margin-right: calc(5 * var(--px));
+  border-radius: 50%;
+  background: var(--sky);
+}
+
+.tag[data-driver='chip']::before {
+  background: #6fe0b4;
+}
+
+.tag[data-driver='nobody']::before {
+  background: #93a5ad;
+}
+
+.tag--event {
+  left: calc(18 * var(--px));
+}
+
+.tag--event::before {
+  background: var(--gold);
+}
+
+/* --- States --- */
+
+.car[data-state='next'] .wagon,
+.car[data-state='next'] .signal,
+.car--stop[data-state='next'] img,
+.car--sign[data-state='next'] .sign {
+  opacity: 0.55;
+}
+
+.car[data-state='draft'] .wagon[data-driver='chip'] .win {
+  box-shadow: none;
+}
+
+/* Chip cars in a draft are a forecast, so they are drawn lighter. */
+.car[data-state='draft'] .wagon[data-driver='chip'],
+.car[data-state='draft'] .wagon[data-driver='nobody'] {
+  opacity: 0.82;
+}
+
+.wagon[data-empty] .win {
+  background: #0f2b39;
+}
+
+.car[data-state='lost'] {
+  opacity: 0.42;
+  filter: grayscale(0.8);
+}
+
+.car[data-state='now'] .win {
+  animation: win-land 200ms var(--ease) backwards;
+  animation-delay: calc(var(--i) * 17ms);
+}
+
+.car[data-state='now'] .signal {
+  animation: signal-land 200ms var(--ease) backwards;
+  animation-delay: 140ms;
+}
+
+.car[data-state='now'] .wagon,
+.car--stop[data-state='now'] {
+  animation: car-hop 240ms var(--ease);
+}
+
+@keyframes win-land {
+  from {
+    background: #0f2b39;
+    color: transparent;
+    box-shadow: none;
+  }
+}
+
+@keyframes signal-land {
+  from {
+    opacity: 0.4;
+  }
+}
+
+@keyframes car-hop {
+  40% {
+    transform: translateY(calc(-3 * var(--px)));
+  }
+}
+
+.lost {
+  position: relative;
+  height: 100%;
+  margin-left: calc(26 * var(--px));
+  padding-left: calc(14 * var(--px));
+}
+
+.lost__row {
+  display: flex;
+  align-items: flex-end;
+  height: 100%;
+}
+
+.lost__label {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(106 * var(--px));
+  left: calc(8 * var(--px));
+  padding: calc(3 * var(--px)) calc(9 * var(--px));
+  border: calc(2 * var(--px)) solid var(--outline);
+  border-radius: calc(6 * var(--px));
+  background: #5b6f78;
+  color: #fff;
+  font-size: max(12px, calc(12.5 * var(--px)));
+  font-weight: 800;
+  line-height: 1.15;
+}

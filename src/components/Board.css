@@ -1,0 +1,191 @@
+.board {
+  --glow: var(--gold-2);
+  position: absolute;
+  right: 0;
+  bottom: calc(112 * var(--px));
+  width: calc(330 * var(--px));
+  padding-bottom: calc(46 * var(--px));
+}
+
+.board[data-tone='good'] {
+  --glow: #ffe08a;
+}
+
+.board[data-tone='bad'] {
+  --glow: #ff9d82;
+}
+
+.board[data-tone='note'] {
+  --glow: #ffd474;
+}
+
+.board__post {
+  position: absolute;
+  bottom: 0;
+  left: 14%;
+  width: calc(11 * var(--px));
+  height: calc(80 * var(--px));
+  border: calc(2.5 * var(--px)) solid var(--outline);
+  background: linear-gradient(90deg, #2d6b7a 45%, #1d4a5a 45%);
+}
+
+.board__post + .board__post {
+  left: auto;
+  right: 14%;
+}
+
+.board__case {
+  position: relative;
+  padding: calc(8 * var(--px)) calc(10 * var(--px)) calc(10 * var(--px));
+  border: calc(3 * var(--px)) solid var(--outline);
+  border-radius: calc(12 * var(--px));
+  background: linear-gradient(180deg, #2a6272, #1c4757);
+  box-shadow: inset 0 calc(2 * var(--px)) 0 rgb(255 255 255 / 0.16), 0 calc(10 * var(--px)) calc(26 * var(--px)) rgb(4 20 30 / 0.45);
+}
+
+.board__head {
+  display: flex;
+  align-items: center;
+  gap: calc(8 * var(--px));
+  height: calc(24 * var(--px));
+  margin-bottom: calc(6 * var(--px));
+  color: var(--cream);
+}
+
+.board__title {
+  font: 400 calc(19 * var(--px)) / 1 var(--display);
+  letter-spacing: 0.02em;
+}
+
+.board__bell {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(4 * var(--px));
+  min-width: calc(24 * var(--px));
+  height: calc(24 * var(--px));
+  padding: 0 calc(4 * var(--px));
+  border-radius: calc(12 * var(--px));
+  color: #7fa7b3;
+  font-size: max(12px, calc(12.5 * var(--px)));
+  font-weight: 800;
+}
+
+.board__bell svg {
+  width: calc(17 * var(--px));
+  height: calc(17 * var(--px));
+  fill: currentcolor;
+  transform-origin: 50% 8%;
+}
+
+.board__bell[data-ringing] {
+  padding-right: calc(9 * var(--px));
+  background: var(--red-bright);
+  color: #fff;
+}
+
+.board__bell[data-ringing] svg {
+  animation: bell 900ms ease-in-out infinite;
+}
+
+@keyframes bell {
+  0%,
+  60%,
+  100% {
+    transform: rotate(0);
+  }
+  10%,
+  30%,
+  50% {
+    transform: rotate(16deg);
+  }
+  20%,
+  40% {
+    transform: rotate(-16deg);
+  }
+}
+
+.board__status {
+  margin-left: auto;
+  padding: calc(3 * var(--px)) calc(9 * var(--px));
+  border-radius: calc(10 * var(--px));
+  background: rgb(8 33 46 / 0.55);
+  color: #cfe3e8;
+  font-size: max(12px, calc(12.5 * var(--px)));
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.board[data-status='arrived'] .board__status {
+  background: var(--gold);
+  color: var(--navy);
+}
+
+.flaps {
+  display: flex;
+  gap: calc(2 * var(--px));
+  perspective: calc(220 * var(--px));
+}
+
+.flaps--main {
+  margin-bottom: calc(5 * var(--px));
+}
+
+.flap {
+  position: relative;
+  flex: 1;
+  height: calc(20 * var(--px));
+  border-radius: calc(3 * var(--px));
+  background: linear-gradient(180deg, #14303d 49%, #0b202b 49%);
+  box-shadow: inset 0 0 0 calc(1 * var(--px)) rgb(0 0 0 / 0.35);
+  overflow: hidden;
+}
+
+.flap::after {
+  content: '';
+  position: absolute;
+  inset: 49% 0 auto;
+  height: max(1px, calc(1.4 * var(--px)));
+  background: rgb(4 16 23 / 0.85);
+}
+
+.flap__leaf {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding-top: 0.12em;
+  color: var(--glow);
+  font: 700 calc(13.5 * var(--px)) / 1 var(--mono);
+  animation: flap 72ms linear;
+  transform-origin: 50% 50%;
+  white-space: pre;
+}
+
+.flaps--main .flap {
+  height: calc(43 * var(--px));
+  border-radius: calc(4 * var(--px));
+}
+
+/* At this size a hinge line would only cut the letters in half. */
+.flaps--sub .flap::after {
+  content: none;
+}
+
+.flaps--main .flap__leaf {
+  font-size: calc(33 * var(--px));
+  text-shadow: 0 0 calc(14 * var(--px)) color-mix(in srgb, var(--glow) 45%, transparent);
+}
+
+/* A preview is a promise, not a result, so it glows less. */
+.board:not([data-status='arrived']) .flap__leaf {
+  opacity: 0.72;
+}
+
+@keyframes flap {
+  from {
+    transform: rotateX(82deg);
+  }
+  to {
+    transform: rotateX(0);
+  }
+}

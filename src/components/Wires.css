@@ -1,0 +1,169 @@
+.scope {
+  position: relative;
+  padding: 14px 16px 10px;
+  border: 3px solid var(--outline);
+  border-radius: 18px;
+  background: linear-gradient(rgb(141 212 242 / 0.06) 1px, transparent 1px) 0 0 / 100% 24px, #0a202c;
+  box-shadow: inset 0 0 44px rgb(0 0 0 / 0.5);
+  overflow: auto hidden;
+  scrollbar-color: #3f6474 transparent;
+}
+
+.scope svg {
+  overflow: visible;
+}
+
+.scope text {
+  font-family: var(--mono);
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.scope__byte path {
+  fill: none;
+  stroke: var(--sky);
+  stroke-width: 2;
+}
+
+.scope__byte text {
+  fill: var(--sky);
+  font-size: 15px;
+}
+
+.scope__byte tspan {
+  fill: #c4d6dc;
+  font-size: 12.500px;
+}
+
+.scope__byte[data-owner='chip'] path {
+  stroke: #6fe0b4;
+}
+
+.scope__byte[data-owner='chip'] text {
+  fill: #6fe0b4;
+}
+
+.scope__byte[data-owner='chip'] tspan {
+  fill: #c4d6dc;
+}
+
+.scope__slot {
+  fill: transparent;
+}
+
+.scope__slot[data-ninth] {
+  fill: rgb(247 187 66 / 0.14);
+}
+
+.scope__slot[data-at] {
+  fill: rgb(255 255 255 / 0.16);
+}
+
+.scope__bit {
+  fill: var(--sky);
+  font-size: 15px;
+  pointer-events: none;
+}
+
+.scope__bit[data-owner='chip'] {
+  fill: #6fe0b4;
+}
+
+.scope__bit[data-owner='nobody'] {
+  fill: #a8bac0;
+}
+
+.scope__bit[data-zap] {
+  fill: #ff8a6c;
+}
+
+.scope__event rect {
+  fill: rgb(247 187 66 / 0.1);
+}
+
+.scope__event text {
+  fill: var(--gold-2);
+  font-size: 15px;
+}
+
+.scope__scl,
+.scope__sda {
+  fill: none;
+  stroke-width: 2.600;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.scope__scl {
+  stroke: var(--gold);
+}
+
+.scope__sda {
+  stroke: var(--sky);
+}
+
+.scope__sda[data-owner='chip'] {
+  stroke: #6fe0b4;
+}
+
+.scope__sda[data-owner='nobody'] {
+  stroke: #a8bac0;
+}
+
+.wires__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px 32px;
+  margin-top: 14px;
+}
+
+.wires__key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  color: #c4d6dc;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.wires__key li::before {
+  content: '';
+  display: inline-block;
+  width: 20px;
+  height: 4px;
+  margin: 0 7px 4px 0;
+  border-radius: 2px;
+  background: var(--sky);
+}
+
+.wires__key [data-owner='clock']::before {
+  background: var(--gold);
+}
+
+.wires__key [data-owner='chip']::before {
+  background: #6fe0b4;
+}
+
+.wires__key [data-owner='nobody']::before {
+  background: #a8bac0;
+}
+
+.wires__say {
+  flex: 1 1 100%;
+  min-height: 1.5em;
+  color: var(--gold-2);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.wires__wait {
+  padding: 26px;
+  border: 2px dashed #6d919e;
+  border-radius: 18px;
+  color: #c4d6dc;
+  font-size: 18px;
+  font-weight: 600;
+}

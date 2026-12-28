@@ -1,0 +1,130 @@
+.bar {
+  position: relative;
+  z-index: 20;
+  padding: 0 var(--gutter);
+  background: #14303f;
+  color: var(--cream);
+}
+
+.bar__in {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  max-width: var(--page);
+  min-height: 46px;
+  margin: 0 auto;
+}
+
+.bar__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.bar__brand h1 {
+  font: 400 25px/1 var(--display);
+  letter-spacing: 0.01em;
+  text-shadow: 0 2px 0 rgb(0 0 0 / 0.4);
+  white-space: nowrap;
+}
+
+.mark {
+  width: 50px;
+  height: 35px;
+}
+
+.bar__series {
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: rgb(247 187 66 / 0.16);
+  color: var(--gold-2);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.bar__nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.bar__nav a {
+  padding: 7px 10px;
+  border-radius: 8px;
+  color: #d9e7ea;
+  font-size: 15px;
+  font-weight: 750;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.bar__nav a:hover {
+  background: rgb(255 255 255 / 0.1);
+  color: #fff;
+}
+
+.bar__nav .chip {
+  flex: none;
+  min-height: 30px;
+  margin-left: 6px;
+  color: var(--navy);
+  white-space: nowrap;
+}
+
+.bar__menu {
+  display: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  border-radius: 10px;
+}
+
+@media (max-width: 1180px) {
+  .bar__series {
+    display: none;
+  }
+}
+
+@media (max-width: 1060px) {
+  .bar__menu {
+    display: grid;
+  }
+
+  .bar__nav {
+    position: absolute;
+    top: 100%;
+    right: var(--gutter);
+    display: none;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    min-width: 220px;
+    padding: 10px;
+    border: 3px solid var(--outline);
+    border-radius: 14px;
+    background: #1b3f50;
+    box-shadow: 0 16px 40px rgb(4 20 30 / 0.5);
+  }
+
+  .bar__nav[data-open] {
+    display: flex;
+  }
+
+  .bar__nav a {
+    padding: 11px 12px;
+    font-size: 16px;
+  }
+
+  .bar__nav .chip {
+    justify-content: center;
+    min-height: 40px;
+    margin: 6px 0 0;
+  }
+}

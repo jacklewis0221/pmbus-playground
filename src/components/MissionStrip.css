@@ -1,0 +1,185 @@
+.strip {
+  position: relative;
+  z-index: 3;
+  padding: 0 var(--gutter);
+  border-block: 3px solid var(--outline);
+  background: var(--gold);
+}
+
+.strip__in {
+  display: flex;
+  align-items: center;
+  gap: 8px 16px;
+  max-width: var(--page);
+  min-height: 38px;
+  margin: 0 auto;
+  padding: 3px 0;
+}
+
+.strip__no {
+  flex: none;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font: 400 19px/1 var(--display);
+  white-space: nowrap;
+}
+
+.strip__no small {
+  font: 750 13px/1 var(--body);
+}
+
+.strip__brief {
+  flex: 1;
+  min-width: 0;
+  font-size: 14.500px;
+  font-weight: 650;
+  line-height: 1.25;
+  text-wrap: pretty;
+}
+
+.strip__brief b {
+  font-weight: 850;
+}
+
+.strip__steps {
+  flex: none;
+  display: flex;
+  gap: 4px 14px;
+  font-size: 13.500px;
+  font-weight: 750;
+  line-height: 1.15;
+}
+
+.strip__steps li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 172px;
+}
+
+.strip__box {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--outline);
+  border-radius: 6px;
+  background: var(--paper);
+}
+
+.strip__steps li[data-met] .strip__box {
+  background: var(--teal);
+  color: #fff;
+}
+
+.strip__acts {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.strip .chip {
+  background: var(--paper);
+}
+
+.strip .chip:hover {
+  background: #fff;
+}
+
+.strip .chip--why {
+  border-color: transparent;
+  background: transparent;
+  color: var(--navy);
+}
+
+.strip .chip--dark {
+  background: var(--navy);
+  color: var(--cream);
+}
+
+.strip .chip--dark:hover {
+  background: var(--navy-3);
+}
+
+.strip--free {
+  background: var(--mint-2);
+}
+
+/* --- Puzzle --- */
+
+.strip__puzzle {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.strip__puzzle input {
+  width: 82px;
+  min-height: 30px;
+  padding: 2px 8px;
+  border: 2px solid var(--outline);
+  border-radius: 9px;
+  background: var(--paper);
+  font-size: 16px;
+}
+
+.strip__wrong {
+  min-width: 50px;
+  color: #7c1d0c;
+  font-size: 13.500px;
+}
+
+/* --- Stamped --- */
+
+.strip--won {
+  background: var(--mint-2);
+}
+
+.strip--won .strip__in {
+  position: relative;
+  padding-right: 172px;
+}
+
+.strip__pip {
+  position: absolute;
+  z-index: 8;
+  right: 0;
+  bottom: 0;
+  width: 164px;
+  height: auto;
+  animation: pop-up 420ms var(--snap);
+}
+
+@keyframes pop-up {
+  from {
+    transform: translateY(70%);
+  }
+}
+
+.strip__stamp {
+  flex: none;
+  padding: 5px 11px;
+  border: 3px solid var(--red);
+  border-radius: 9px;
+  color: var(--red);
+  font: 400 20px/1 var(--display);
+  transform: rotate(-5deg);
+  animation: stamp 300ms var(--snap);
+}
+
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: rotate(-16deg) scale(2.100);
+  }
+}
+
+.strip__all {
+  font: 400 18px/1 var(--display);
+}

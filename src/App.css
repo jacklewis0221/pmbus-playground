@@ -1,0 +1,470 @@
+/* The scene takes whatever height the header, ticket and console leave free,
+   so the whole game fits on one school laptop screen. */
+.play {
+  --stage-h: clamp(300px, calc(100svh - 350px), min(560px, 34vw));
+}
+
+.said,
+.sendbar {
+  display: none;
+}
+
+/* --- Tablets and phones ----------------------------------------------------
+   The scene is stacked instead of shrunk: town on the hill, board in the field,
+   train in front. The town scrolls away and the board and train stay put, so
+   you can still see what a lever does while you flip it. */
+
+@media (max-width: 1179.98px) {
+  .play {
+    --stage-h: 348px;
+    --keep: 196px;
+    --train-px: 0.92px;
+    --board-px: 0.88px;
+    --town-px: min(0.86px, calc((100cqw - 330px) / 620));
+    --town-base: 176px;
+  }
+
+  .stage {
+    position: sticky;
+    z-index: 6;
+    top: calc(var(--keep) - var(--stage-h));
+  }
+
+  .stage__in {
+    width: auto;
+    max-width: none;
+    margin: 0 var(--gutter);
+  }
+
+  .stage__hills {
+    --px: 0.92px;
+    height: 100%;
+    background-position-y: 100%;
+  }
+
+  .stage__track,
+  .train {
+    --px: var(--train-px);
+  }
+
+  .town {
+    --px: var(--town-px);
+    inset: auto auto calc(var(--town-base) - 112 * var(--px)) calc(-384 * var(--px));
+    height: 0;
+  }
+
+  .board {
+    --px: var(--board-px);
+  }
+
+  .stage__in {
+    z-index: 2;
+  }
+
+  .sky__moon {
+    z-index: 1;
+    top: 6%;
+    left: 74%;
+    width: 58px;
+  }
+
+  /* Pip speaks from just under the rails. */
+  .said {
+    position: relative;
+    z-index: 1;
+    display: block;
+    padding: 2px var(--gutter) 12px;
+    background: #0b2431;
+  }
+
+  .bubble {
+    --px: 1px;
+    position: relative;
+    bottom: auto;
+    width: auto;
+    max-width: 720px;
+    padding: 11px 16px 12px;
+    font-size: 15.5px;
+    box-shadow: none;
+  }
+
+  .bubble::before {
+    left: 118px;
+    top: auto;
+    bottom: 100%;
+    border: 12px solid transparent;
+    border-bottom-color: var(--outline);
+    border-top: 0;
+  }
+
+  .bubble::after {
+    left: 121px;
+    top: auto;
+    bottom: calc(100% - 1px);
+    border: 9px solid transparent;
+    border-bottom-color: var(--paper);
+    border-top: 0;
+  }
+
+  .bubble .chip,
+  .strip .chip {
+    min-height: 34px;
+    padding-inline: 14px;
+    border-radius: 17px;
+    font-size: 14px;
+  }
+
+  /* Console */
+  .console__deck {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .panel[data-area='value'] {
+    grid-column: 1 / -1;
+    min-height: 168px;
+  }
+
+  .launch {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .quick__btn {
+    min-height: 38px;
+    font-size: 14px;
+  }
+
+  .quick__cmd {
+    min-height: 44px;
+  }
+
+  .switch,
+  .launch .switch {
+    min-height: 38px;
+  }
+
+  .launch__reset {
+    min-height: 38px;
+    font-size: 14px;
+  }
+
+  .pick__row button,
+  .pick[data-size='big'] .pick__row button {
+    min-height: 34px;
+  }
+
+  .tell__dial {
+    grid-template-columns: 40px 1fr 40px auto;
+  }
+
+  .tell__nudge {
+    width: 40px;
+    height: 40px;
+  }
+
+  .lever__slot {
+    height: 40px;
+  }
+
+  .lever[aria-checked='true'] .lever__knob {
+    transform: translateY(-22px);
+  }
+
+  /* Send is always under your thumb while the game is on screen. */
+  .sendbar {
+    position: sticky;
+    z-index: 7;
+    bottom: 0;
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    padding: 9px var(--gutter) calc(12px + env(safe-area-inset-bottom, 0px));
+    border-top: 3px solid var(--outline);
+    background: #14303f;
+  }
+
+  .sendbar .launch__send {
+    flex: 0 1 460px;
+    min-height: 50px;
+    border-radius: 15px;
+    font-size: 25px;
+    box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.65), 0 4px 0 var(--outline);
+  }
+
+  .sendbar .launch__step {
+    order: -1;
+    flex: none;
+    min-height: 50px;
+    margin: 0;
+    border-radius: 15px;
+    box-shadow: 0 4px 0 var(--outline);
+  }
+}
+
+@media (max-width: 719.98px) {
+  .play {
+    --stage-h: 376px;
+    --keep: 226px;
+    --train-px: 0.84px;
+    --board-px: min(0.92px, calc((100cqw - 28px) / 330));
+    --town-px: calc((100cqw - 2 * var(--gutter)) / 608);
+    --town-base: 262px;
+  }
+
+  /* Small hills on the horizon, so the town stands against the sunset. The
+     field in front of them carries on down to the rails. */
+  .stage__hills {
+    --px: 0.68px;
+    background-position-y: calc(100% - 132px);
+  }
+
+  .stage__hills::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 176px;
+    background: linear-gradient(180deg, transparent, #1d3849 44px, #142f3e);
+  }
+
+  .board {
+    right: 50%;
+    bottom: calc(139px - 46 * var(--px));
+    transform: translateX(50%);
+  }
+
+  .sky__moon {
+    top: 2%;
+    left: 54%;
+    width: 46px;
+  }
+
+  /* Room for the numbers only. The buildings say the rest. */
+  .plate__name,
+  .plate--wide .plate__page b {
+    display: none;
+  }
+
+  .plate--wide .plate__page {
+    padding-inline: 6px;
+  }
+
+  /* Only the cab stays behind when the train rolls along, so Pip is always there. */
+  .train {
+    inset-inline: calc(-1 * var(--gutter));
+  }
+
+  .train__row {
+    padding-inline: 6px;
+  }
+
+  .car--loco {
+    left: calc(-116 * var(--px));
+  }
+
+  .bubble::before {
+    left: 58px;
+  }
+
+  .bubble::after {
+    left: 61px;
+  }
+
+  .bubble {
+    padding-inline: 14px;
+    font-size: 15px;
+  }
+
+  /* Ticket */
+  .strip__in {
+    flex-wrap: wrap;
+    gap: 5px 12px;
+    padding: 8px 0 11px;
+  }
+
+  .strip__acts {
+    order: 1;
+    margin-left: auto;
+  }
+
+  .strip__brief {
+    order: 2;
+    flex: 1 0 100%;
+    font-size: 15.5px;
+    line-height: 1.32;
+  }
+
+  .strip__steps {
+    order: 3;
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    gap: 7px 18px;
+    padding-top: 3px;
+    font-size: 14.5px;
+  }
+
+  .strip__steps li {
+    max-width: none;
+  }
+
+  .strip__puzzle {
+    order: 3;
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    font-size: 15px;
+  }
+
+  .strip__puzzle input {
+    width: 92px;
+    min-height: 38px;
+  }
+
+  .strip--won .strip__in {
+    min-height: 118px;
+    padding-right: 112px;
+    align-content: center;
+  }
+
+  .strip--won .strip__brief {
+    order: 1;
+  }
+
+  .strip--won .strip__acts {
+    order: 2;
+    margin-left: 0;
+  }
+
+  .strip__pip {
+    right: -6px;
+    width: 112px;
+  }
+
+  .strip--free .strip__brief {
+    order: 2;
+  }
+
+  .strip--free .chip {
+    order: 1;
+    margin-left: auto;
+  }
+
+  /* Console */
+  .console__deck {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .panel {
+    padding: 8px 11px 11px;
+    gap: 8px;
+  }
+
+  .panel__head h2 {
+    font-size: 20px;
+  }
+
+  .panel[data-area='value'] .panel__side {
+    font-size: 13.5px;
+    white-space: nowrap;
+  }
+
+  .lever {
+    padding-block: 3px 4px;
+  }
+
+  .lever__cap {
+    font-size: 12.5px;
+  }
+
+  .tell .levers[data-bits='8'] {
+    max-width: none;
+  }
+
+  /* Sixteen levers do not fit a thumb, so each byte gets its own row. */
+  .tell .levers[data-bits='16'] {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  .tell .levers[data-bits='16'] .levers__nibble {
+    flex: 1 0 40% !important;
+  }
+
+  .tell .levers[data-bits='16'] .levers__nibble::before {
+    content: '';
+    display: block;
+    height: 17px;
+    overflow: visible;
+    color: var(--ink-2);
+    font-size: 13px;
+    font-weight: 750;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+
+  .tell .levers[data-bits='16'] .levers__nibble:nth-child(1)::before {
+    content: 'High byte, sent second';
+  }
+
+  .tell .levers[data-bits='16'] .levers__nibble:nth-child(3)::before {
+    content: 'Low byte, sent first';
+  }
+
+  .tell .levers[data-bits='16'] .lever__slot {
+    width: 16px;
+  }
+
+  .tell .levers[data-bits='16'] .lever__knob {
+    width: 20px;
+    height: 20px;
+    margin-left: -10px;
+  }
+
+  .tell__order {
+    display: none;
+  }
+
+  .tell__dial {
+    grid-template-columns: 40px 1fr 40px;
+  }
+
+  .tell__value {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    text-align: left;
+  }
+
+  .extras {
+    display: grid;
+    gap: 12px;
+    padding-top: 6px;
+  }
+
+  .extras__title {
+    flex: 1 0 100%;
+    font-size: 18px;
+  }
+
+  .switch {
+    font-size: 15px;
+  }
+
+  .sendbar .launch__send {
+    flex: 1;
+  }
+
+  .sendbar .launch__step {
+    padding-inline: 13px;
+  }
+}
+
+/* A phone on its side has no height to spare, so nothing sticks. */
+@media (max-width: 1179.98px) and (max-height: 520px) {
+  .stage {
+    position: relative;
+    top: 0;
+  }
+}

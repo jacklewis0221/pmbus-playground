@@ -1,0 +1,55 @@
+/* Colours and type come straight from the Power Rail Express posters. */
+
+/* One "design pixel" of the night scene. Registered as a length so that it is
+   worked out once, on the stage, and inherited by everything drawn on it. */
+@property --px {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 1px;
+}
+
+:root {
+  --outline: #08212e;
+  --navy: #112f3e;
+  --navy-2: #173746;
+  --navy-3: #22495b;
+  --cream: #fcf8ee;
+  --paper: #fffdf7;
+  --sand: #f1e8d2;
+  --sand-2: #e0d3b4;
+
+  --teal: #006e68;
+  --teal-deep: #064f51;
+  --teal-bright: #2f9a92;
+  --mint: #d9efe6;
+  --mint-2: #99e4be;
+
+  --blue: #205b82;
+  --blue-bright: #3a80ad;
+  --ice: #e0edf5;
+  --sky: #8dd4f2;
+
+  --gold: #f7bb42;
+  --gold-2: #ffd474;
+  --gold-3: #ffe6ad;
+  --brown: #8e4d10;
+  --amber: #cf7520;
+
+  --red: #ab3621;
+  --red-bright: #e2492f;
+  --blush: #fbddd0;
+
+  --ink: var(--navy);
+  --ink-2: #3e5a63;
+  --line: #d8ccae;
+
+  --display: 'Lilita One', 'Arial Rounded MT Bold', 'Trebuchet MS', sans-serif;
+  --body: 'Nunito Variable', 'Nunito', 'Trebuchet MS', system-ui, sans-serif;
+  --mono: 'Cousine', 'Liberation Mono', 'Courier New', monospace;
+
+  --page: clamp(1480px, 90vw, 1760px);
+  --gutter: clamp(14px, 1.8vw, 24px);
+
+  --snap: cubic-bezier(0.2, 0.9, 0.25, 1.15);
+  --ease: cubic-bezier(0.3, 0.7, 0.2, 1);
+}

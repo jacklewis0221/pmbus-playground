@@ -1,0 +1,58 @@
+.pip {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1402 / 930;
+}
+
+.pip__art,
+.pip__face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.pip__wheel {
+  position: absolute;
+  width: 13.83%;
+  height: auto;
+  margin: -6.92% 0 0 -6.92%;
+}
+
+.pip[data-rolling] {
+  animation: pip-chug 190ms linear infinite;
+}
+
+.pip[data-rolling] .pip__wheel {
+  animation: wheel-turn 620ms linear infinite;
+}
+
+.pip__eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pip-blink 5.2s infinite;
+}
+
+/* The train heads left, so its wheels turn anticlockwise. */
+@keyframes wheel-turn {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes pip-chug {
+  50% {
+    transform: translateY(-0.7%);
+  }
+}
+
+@keyframes pip-blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.08);
+  }
+}

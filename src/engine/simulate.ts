@@ -143,7 +143,7 @@ function payload(msg: Message): Planned[] {
 }
 
 /** The whole trip as the host pictures it before anything goes wrong. */
-function plan(msg: Message): Ghost[] {
+export function planTrip(msg: Message): Ghost[] {
   const host = (role: Role, value: number | null, part: Part = 'only'): Ghost => ({ kind: 'byte', role, driver: 'host', value, part });
   const chip = (role: Role, part: Part): Ghost => ({ kind: 'byte', role, driver: 'chip', value: null, part });
 
@@ -217,7 +217,7 @@ export function simulate(world: World, msg: Message): Trip {
   const finish = (result: Result): Trip => {
     const travelled = items.length - 1; // everything after START
     event('stop');
-    const ghosts = ['ok', 'alert-found'].includes(result) ? [] : plan(msg).slice(travelled);
+    const ghosts = ['ok', 'alert-found'].includes(result) ? [] : planTrip(msg).slice(travelled);
     return { msg, items, ghosts, result, chip: chipId, reply, effect, pec, before: world, after: w };
   };
 
