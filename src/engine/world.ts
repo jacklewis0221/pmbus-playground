@@ -160,7 +160,7 @@ export function createWorld(): World {
       mfrModel: 'LITE1',
       page: 0x00,
       rails: [
-        rail(0x14, 'Lighthouse', 4, { set: 3.3, max: 3.6, high: 3.465, low: 3.135, ovFault: 3.5, ovWarn: 3.4, uvWarn: 3.2 }, 6, 8),
+        rail(0x14, 'Lighthouse', 4, { set: 3.3, max: 3.45, high: 3.44, low: 3.16, ovFault: 3.5, ovWarn: 3.45, uvWarn: 3.1 }, 6, 8),
       ],
     }),
     fan: {

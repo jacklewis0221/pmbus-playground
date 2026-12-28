@@ -154,6 +154,8 @@ export interface Flag {
   next?: number;
   /** Live bits follow the output instead of latching. */
   live?: boolean;
+  /** A whole clause, for flags these chips can really raise. */
+  full?: string;
 }
 
 const f = (bit: number, name: string, plain: string, more: Partial<Flag> = {}): Flag => ({ bit, name, plain, ...more });
@@ -183,19 +185,19 @@ export const FLAGS: Readonly<Record<number, readonly Flag[]>> = {
     ...LOW_BYTE,
   ],
   0x7a: [
-    f(7, 'VOUT_OV_FAULT', 'voltage too high, shut down'),
-    f(6, 'VOUT_OV_WARNING', 'voltage high, warning'),
-    f(5, 'VOUT_UV_WARNING', 'voltage low, warning'),
-    f(4, 'VOUT_UV_FAULT', 'voltage too low, shut down'),
-    f(3, 'VOUT_MAX_MIN', 'asked for more than VOUT_MAX allows'),
+    f(7, 'VOUT_OV_FAULT', 'voltage too high, shut down', { full: 'the voltage went far too high, so the chip switched this output off' }),
+    f(6, 'VOUT_OV_WARNING', 'voltage high, warning', { full: 'the voltage is above its warning line' }),
+    f(5, 'VOUT_UV_WARNING', 'voltage low, warning', { full: 'the voltage is below its warning line' }),
+    f(4, 'VOUT_UV_FAULT', 'voltage too low, shut down', { full: 'the voltage fell far too low, so the chip switched this output off' }),
+    f(3, 'VOUT_MAX_MIN', 'asked for more than VOUT_MAX allows', { full: 'someone asked for more volts than VOUT_MAX allows' }),
     f(2, 'TON_MAX_FAULT', 'took too long to turn on'),
     f(1, 'TOFF_MAX_WARNING', 'took too long to turn off'),
     f(0, 'TRACKING', 'did not follow its partner'),
   ],
   0x7b: [
-    f(7, 'IOUT_OC_FAULT', 'too much current, shut down'),
+    f(7, 'IOUT_OC_FAULT', 'too much current, shut down', { full: 'far too much current was flowing, so the chip switched this output off' }),
     f(6, 'IOUT_OC_LV_FAULT', 'too much current and low voltage'),
-    f(5, 'IOUT_OC_WARNING', 'current high, warning'),
+    f(5, 'IOUT_OC_WARNING', 'current high, warning', { full: 'more current is flowing than the warning line allows' }),
     f(4, 'IOUT_UC_FAULT', 'too little current'),
     f(3, 'CURRENT_SHARE', 'not sharing the load fairly'),
     f(2, 'POWER_LIMITING', 'limiting its own power'),
@@ -205,17 +207,17 @@ export const FLAGS: Readonly<Record<number, readonly Flag[]>> = {
   0x7c: [
     f(7, 'VIN_OV_FAULT', 'supply too high, shut down'),
     f(6, 'VIN_OV_WARNING', 'supply high, warning'),
-    f(5, 'VIN_UV_WARNING', 'supply low, warning'),
-    f(4, 'VIN_UV_FAULT', 'supply too low, shut down'),
-    f(3, 'LOW_INPUT_OFF', 'off because the supply is low'),
+    f(5, 'VIN_UV_WARNING', 'supply low, warning', { full: 'the 12 V supply has dropped below its warning line' }),
+    f(4, 'VIN_UV_FAULT', 'supply too low, shut down', { full: 'the 12 V supply dropped too far, so the chip switched off' }),
+    f(3, 'LOW_INPUT_OFF', 'off because the supply is low', { full: 'the chip is off because its supply is too low' }),
     f(2, 'IIN_OC_FAULT', 'too much input current'),
     f(1, 'IIN_OC_WARNING', 'input current high'),
     f(0, 'PIN_OP_WARNING', 'input power high'),
   ],
   0x7d: [
-    f(7, 'OT_FAULT', 'too hot, shut down'),
-    f(6, 'OT_WARNING', 'hot, warning'),
-    f(5, 'UT_WARNING', 'cold, warning'),
+    f(7, 'OT_FAULT', 'too hot, shut down', { full: 'the chip got far too hot, so it switched off' }),
+    f(6, 'OT_WARNING', 'hot, warning', { full: 'the chip is hotter than its warning line' }),
+    f(5, 'UT_WARNING', 'cold, warning', { full: 'the chip is colder than its warning line' }),
     f(4, 'UT_FAULT', 'too cold, shut down'),
     f(3, 'reserved', 'not used'),
     f(2, 'reserved', 'not used'),
@@ -223,17 +225,17 @@ export const FLAGS: Readonly<Record<number, readonly Flag[]>> = {
     f(0, 'reserved', 'not used'),
   ],
   0x7e: [
-    f(7, 'BAD_COMMAND', 'got a command it does not support'),
-    f(6, 'BAD_DATA', 'got data it could not use'),
-    f(5, 'PEC_FAILED', 'the check byte did not match'),
+    f(7, 'BAD_COMMAND', 'got a command it does not support', { full: 'someone sent a command this chip does not support' }),
+    f(6, 'BAD_DATA', 'got data it could not use', { full: 'someone sent data this chip could not use' }),
+    f(5, 'PEC_FAILED', 'the check byte did not match', { full: 'a message arrived with a check byte that did not match' }),
     f(4, 'MEMORY_FAULT', 'memory trouble'),
     f(3, 'PROCESSOR_FAULT', 'processor trouble'),
     f(2, 'reserved', 'not used'),
-    f(1, 'OTHER_COMM', 'some other communication fault'),
+    f(1, 'OTHER_COMM', 'some other communication fault', { full: 'some other talking trouble, such as reading too much' }),
     f(0, 'OTHER_LOGIC', 'some other memory or logic fault'),
   ],
   0x81: [
-    f(7, 'FAN_1_FAULT', 'fan 1 has stopped'),
+    f(7, 'FAN_1_FAULT', 'fan 1 has stopped', { full: 'fan 1 was told to spin and has stopped' }),
     f(6, 'FAN_2_FAULT', 'fan 2 has stopped'),
     f(5, 'FAN_1_WARNING', 'fan 1 is struggling'),
     f(4, 'FAN_2_WARNING', 'fan 2 is struggling'),

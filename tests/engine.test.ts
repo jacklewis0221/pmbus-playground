@@ -24,8 +24,9 @@ const tell = (w: World, cmd: number, value: number, more: Partial<Message> = {})
 const wire = (t: Trip): string =>
   t.items
     .map((i) =>
-      i.kind === 'start' ? 'S' : i.kind === 'restart' ? 'Sr' : i.kind === 'stop' ? 'P'
-        : `${i.wire.toString(16).toUpperCase().padStart(2, '0')} ${i.ack ? 'A' : 'N'}`,
+      i.kind === 'byte'
+        ? `${i.wire.toString(16).toUpperCase().padStart(2, '0')} ${i.ack ? 'A' : 'N'}`
+        : { start: 'S', restart: 'Sr', stop: 'P' }[i.kind],
     )
     .join(' ');
 
