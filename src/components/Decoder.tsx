@@ -33,7 +33,7 @@ export function Decoder({ trip, decode: d, sealed, guessing, onSuggest }: Props)
           </Empty>
         ) : !d ? (
           <Empty>
-            <p>{trip.msg.dir === 'tell' && trip.result === 'ok' ? `${name} carries no data, so there is nothing to decode.` : 'That message brought no data back, so there is nothing to decode yet.'}</p>
+            <p>{trip.msg.dir === 'tell' && trip.result === 'ok' ? `${name} carries no data, so there is nothing to decode.` : trip.reply.length ? 'Those bytes are not a reading, so there is nothing to work out here.' : 'That message brought no data back, so there is nothing to decode yet.'}</p>
             <button type="button" className="btn btn--gold" onClick={() => onSuggest({ label: '', patch: { addr: 0x5a, rw: 0, dir: 'ask', cmd: 0x8b, extra: 0, zap: null } })}>
               Load a voltage reading
             </button>
@@ -229,6 +229,9 @@ const Mistakes = ({ children }: { children: ReactNode }) => (
   </div>
 );
 
+/** Long names may wrap, but only after an underscore. */
+const breakable = (name: string) => name.split(/(?<=_)/).map((part, i) => [i > 0 && <wbr key={i} />, part]);
+
 function Flags({ d, onSuggest }: { d: Extract<Decode, { kind: 'flags' }>; onSuggest: (s: Suggestion) => void }) {
   const rows = d.width === 16 ? [d.flags.slice(0, 8), d.flags.slice(8)] : [d.flags];
   return (
@@ -245,15 +248,16 @@ function Flags({ d, onSuggest }: { d: Extract<Decode, { kind: 'flags' }>; onSugg
                     <span className="flag__cloth" />
                   </span>
                   <span className="flag__bit mono">bit {f.bit}</span>
-                  <span className="flag__name mono">{f.name}</span>
+                  <span className="flag__name mono">{breakable(f.name)}</span>
                   <span className="flag__plain">{f.plain}</span>
                 </>
               );
               return (
                 <li key={f.bit} className="flag" data-up={up || undefined}>
                   {f.next ? (
-                    <button type="button" onClick={() => onSuggest({ label: '', patch: { dir: 'ask', cmd: f.next } })} aria-label={`Bit ${f.bit}, ${f.name}, ${up ? 'up' : 'down'}: ${f.plain}. Read ${nameOf(f.next)}.`}>
+                    <button type="button" onClick={() => onSuggest({ label: '', patch: { dir: 'ask', cmd: f.next } })} title={`Read ${nameOf(f.next)}`}>
                       {inside}
+                      <span className="sr-only">{up ? 'up' : 'down'}</span>
                       <span className="flag__next">
                         Read {hex(f.next)} <Icon name="next" size={10} />
                       </span>

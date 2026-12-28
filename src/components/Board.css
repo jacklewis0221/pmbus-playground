@@ -79,7 +79,7 @@
 
 .board__bell[data-ringing] {
   padding-right: calc(9 * var(--px));
-  background: var(--red-bright);
+  background: #c93a22;
   color: #fff;
 }
 

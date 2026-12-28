@@ -47,6 +47,15 @@
     --px: var(--train-px);
   }
 
+  /* Nothing stands behind the train here, so a swipe anywhere on it will do. */
+  .train__scroll {
+    pointer-events: auto;
+  }
+
+  .train__row {
+    pointer-events: none;
+  }
+
   .town {
     --px: var(--town-px);
     inset: auto auto calc(var(--town-base) - 112 * var(--px)) calc(-384 * var(--px));

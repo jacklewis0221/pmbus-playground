@@ -131,6 +131,15 @@
   width: 30px;
 }
 
+.reply__odd {
+  align-self: center;
+  flex: 1 1 200px;
+  color: var(--ink-2);
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
 .reply--empty {
   flex-wrap: nowrap;
   align-items: center;

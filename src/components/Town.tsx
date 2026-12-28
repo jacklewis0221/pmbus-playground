@@ -39,20 +39,21 @@ export function Town({ world, addr, target, hidden, onVisit }: Props) {
 
   const plate = (id: ChipId, address: number) => (hidden.has(id) ? '0x??' : `0x${hex(address)}`);
   const visit = (id: ChipId, address: number) => () => !hidden.has(id) && onVisit(address);
-  const label = (id: ChipId, address: number, name: string) => (hidden.has(id) ? `${name}, address not found yet` : `Point the address levers at 0x${hex(address)}, the ${name}`);
+  const hint = (id: ChipId) => <span className="sr-only">. {hidden.has(id) ? 'Address not found yet.' : 'Point the address levers here.'}</span>;
 
   return (
     <div className="town" data-empty={target === null || undefined}>
-      <button type="button" className="place" data-on={target === 'fan' || undefined} style={{ left: px(384), width: px(106) }} onClick={visit('fan', fan.address)} aria-label={label('fan', fan.address, 'fan tray')}>
+      <button type="button" className="place" data-on={target === 'fan' || undefined} style={{ left: px(384), width: px(106) }} onClick={visit('fan', fan.address)}>
         <Building dark={millDark} lit={millLit} w={89} h={150} style={glow(1, 1)} />
         <Rotor rpm={rpm} />
         <span className="plate">
           <b className="mono">{plate('fan', fan.address)}</b> <span className="plate__name">Fan</span>
           {trouble.jam && <Badge icon="wrench" />}
         </span>
+        {hint('fan')}
       </button>
 
-      <button type="button" className="place" data-on={target === 'reg' || undefined} style={{ left: px(498), width: px(362) }} onClick={visit('reg', reg.address)} aria-label={label('reg', reg.address, 'two-rail regulator')}>
+      <button type="button" className="place" data-on={target === 'reg' || undefined} style={{ left: px(498), width: px(362) }} onClick={visit('reg', reg.address)}>
         <span className="place__pair">
           <Building dark={cpuDark} lit={cpuLit} w={146} h={177} style={glow(railVolts(world, reg, cpu), 0.9)} />
           <Building dark={memDark} lit={memLit} w={212} h={123} style={glow(railVolts(world, reg, mem), 1.25)} flicker={trouble.overload} />
@@ -60,26 +61,28 @@ export function Town({ world, addr, target, hidden, onVisit }: Props) {
         <span className="plate plate--wide">
           <span className="plate__page" data-on={reg.page !== 1 || undefined}>
             <b className="mono">00</b> Processor
-          </span>
+          </span>{' '}
           <span className="plate__addr">
             <b className="mono">{plate('reg', reg.address)}</b>
             {trouble.climate === 'hot' && <Badge icon="flame" />}
             {trouble.climate === 'cold' && <Badge icon="snow" cool />}
             {trouble.brownout && <Badge icon="battery" />}
-          </span>
+          </span>{' '}
           <span className="plate__page" data-on={reg.page !== 0 || undefined}>
             <b className="mono">01</b> Memory
             {trouble.overload && <Badge icon="weight" />}
           </span>
         </span>
+        {hint('reg')}
       </button>
 
-      <button type="button" className="place" data-on={target === 'light' || undefined} style={{ left: px(866), width: px(122) }} onClick={visit('light', light.address)} aria-label={label('light', light.address, 'lighthouse supply')}>
+      <button type="button" className="place" data-on={target === 'light' || undefined} style={{ left: px(866), width: px(122) }} onClick={visit('light', light.address)}>
         <span className="beam" style={{ opacity: Math.max(0, Math.min(1, (lamp - 1.5) / 1.8)) }} />
         <Building dark={lightDark} lit={lightLit} w={116} h={177} style={glow(lamp, 3.3)} />
         <span className="plate">
           <b className="mono">{plate('light', light.address)}</b> <span className="plate__name">Lighthouse</span>
         </span>
+        {hint('light')}
       </button>
 
       <div className="nobody" data-up={target === null || undefined} aria-hidden="true">

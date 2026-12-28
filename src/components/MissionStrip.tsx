@@ -65,7 +65,7 @@ export function MissionStrip({ state, dispatch }: { state: State; dispatch: (a: 
           <small>of {MISSIONS.length}</small>
         </span>
         <p className="strip__brief" aria-live="polite">
-          <b>{hint ? `Hint ${state.hints}.` : `${mission.title}.`}</b> {hint ? <Rich>{hint}</Rich> : mission.brief}
+          <b>{hint ? `Hint ${state.hints}.` : /[?]$/.test(mission.title) ? mission.title : `${mission.title}.`}</b> {hint ? <Rich>{hint}</Rich> : mission.brief}
         </p>
         {puzzleReady ? (
           <span className="strip__puzzle">

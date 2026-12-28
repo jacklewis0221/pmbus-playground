@@ -47,7 +47,7 @@ export function CodePanel({ trip, mode, covered }: { trip: Trip; mode: number; c
               <span aria-live="polite">{copied === 'yes' ? 'Copied' : copied === 'failed' ? 'Copy was blocked' : 'Copy'}</span>
             </button>
           </div>
-          <pre className="code__pre mono" tabIndex={0} aria-label="Code for this message">
+          <pre className="code__pre mono" tabIndex={0} role="region" aria-label="Code for this message">
             {hide ? 'Send the train to see its bytes.' : <Tinted text={text} plain={tab === 'bytes'} lang={tab} />}
           </pre>
         </div>

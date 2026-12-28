@@ -48,7 +48,7 @@
 
 .map__cell[data-kind='reserved'] {
   background: transparent;
-  color: #6b7c82;
+  color: #5b6c72;
   border: 2px dotted #c9bd9d;
 }
 

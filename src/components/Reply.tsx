@@ -13,7 +13,8 @@ interface Props {
 
 /** What came back, from raw bytes to meaning, in one line. */
 export function Reply(props: Props) {
-  const note = props.cover === 'none' && props.trip.reply.length > 0 && props.decode ? noteFor(props.decode) : null;
+  const { trip, decode, cover } = props;
+  const note = cover === 'none' && trip.reply.length > 0 && decode ? noteFor(decode) : null;
   return (
     <div className="answer">
       <Chain {...props} />
@@ -22,6 +23,7 @@ export function Reply(props: Props) {
           {note} <a href="#decode">See every step</a>
         </p>
       )}
+      {cover === 'none' && trip.result === 'alert-found' && <p className="answer__note">An address fills the top seven bits of the byte, so move it down one place.</p>}
     </div>
   );
 }
@@ -61,7 +63,30 @@ function Chain({ trip, decode: d, cover }: Props) {
         </Cells>
       </div>
     );
-  if (!trip.reply.length || !d)
+  if (trip.result === 'alert-found')
+    return (
+      <div className="reply">
+        <Cells label="As it arrived">
+          <Byte n={trip.reply[0]} />
+        </Cells>
+        <Arrow note="÷ 2" />
+        <Cells label="Who rang">
+          <span className="cell cell--gold">0x{hex(trip.reply[0] >> 1)}</span>
+        </Cells>
+      </div>
+    );
+  if (trip.reply.length && !d)
+    return (
+      <div className="reply">
+        <Cells label="As it arrived">
+          {trip.reply.slice(0, 8).map((b, i) => (
+            <Byte key={i} n={b} />
+          ))}
+        </Cells>
+        <p className="reply__odd">Not a reading you can trust. Pip’s bubble says why.</p>
+      </div>
+    );
+  if (!d)
     return (
       <div className="reply reply--empty">
         <span className="reply__big">0</span>

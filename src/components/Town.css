@@ -122,7 +122,7 @@
   gap: calc(5 * var(--px));
   height: 100%;
   padding: 0 calc(8 * var(--px));
-  color: #6c7f84;
+  color: #586a70;
 }
 
 .plate__page[data-on] {
@@ -138,7 +138,7 @@
 }
 
 .place[data-on] .plate__page {
-  color: #7a5a1a;
+  color: #5f4410;
 }
 
 .place[data-on] .plate__page[data-on] {
