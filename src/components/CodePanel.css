@@ -44,6 +44,7 @@
 
 .code__bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
@@ -51,10 +52,19 @@
   background: var(--navy-3);
 }
 
+.code__bar .chip:disabled {
+  opacity: 0.45;
+}
+
+/* "C" is a very short name for something a thumb has to hit. */
+.code__bar .pick__row button {
+  min-width: 34px;
+}
+
 .code__pre {
   margin: 0;
   min-height: 330px;
-  padding: 18px 20px 22px;
+  padding: 18px 18px 22px;
   color: #dbe9ec;
   font-size: 14px;
   line-height: 1.55;
@@ -78,13 +88,34 @@
   color: var(--gold-2);
 }
 
-@media (max-width: 980px) {
+@media (max-width: 1179.98px) {
   .code__in {
     grid-template-columns: minmax(0, 1fr);
   }
+}
 
+@media (max-width: 980px) {
   .code__pre {
     padding-inline: 14px;
-    font-size: 12.500px;
+    font-size: 12.5px;
+  }
+}
+
+/* Five tabs and Copy share one row on a small phone. */
+@media (max-width: 400px) {
+  .code__bar {
+    gap: 8px;
+    padding-inline: 10px;
+  }
+
+  .code__bar .chip .icon {
+    display: none;
+  }
+}
+
+@media (max-width: 380px) {
+  .code__bar .pick__row button {
+    min-width: 28px;
+    padding-inline: 8px;
   }
 }

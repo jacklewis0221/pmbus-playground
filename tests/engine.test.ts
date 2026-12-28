@@ -186,6 +186,8 @@ describe('when things go wrong', () => {
     expect(bonus.result).toBe('ok');
     expect(bonus.reply).toEqual([0x80, 0x02, 0x67]);
     expect(ask(w, 0x8b, { extra: -1 }).result).toBe('ok');
+    // Even a lone count gets N, because it is the last byte the host wants.
+    expect(wire(ask(w, 0x1a, { value: 0x8b, extra: -1 }))).toBe('S B4 A 1A A 01 A 8B A Sr B5 A 01 N P');
   });
 
   it('handles PEC with a chip that lacks it', () => {

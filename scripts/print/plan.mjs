@@ -83,7 +83,7 @@ const three = `
 <tr><td>0 to 10</td><td><b>Warm up.</b> Mission 1, then questions 5 and 6 by hand.</td><td>Bytes swapped, and the right count in hex.</td></tr>
 <tr><td>10 to 25</td><td><b>A number with its own ruler.</b> Missions 7 and 8, then question 8.</td><td>Both fields read as two’s complement.</td></tr>
 <tr><td>25 to 48</td><td><b>When it says no.</b> Missions 9 to 12.</td><td>Going from the summary flag to the detail, then to the cause. Reading back after a write.</td></tr>
-<tr><td>48 to 60</td><td><b>Real code.</b> Switch PEC on. Compare the Python and C under “The same message in real code” with the trace in “On the wire”.</td><td>Which call swaps the bytes for you, and where the check byte is worked out.</td></tr>
+<tr><td>48 to 60</td><td><b>Real code.</b> Switch PEC on. Under “The same message in real code”, compare Python or C with C++ or C#. Then check both against the trace in “On the wire”.</td><td>Which call swaps the bytes for you, and where the check byte is worked out.</td></tr>
 <tr><td>60 to 75</td><td><b>Data sheet hunt.</b> Five questions, one real chip.</td><td>Finding a default, then decoding it.</td></tr>
 </table></div>
 <div class="block note"><h3>Data sheet hunt</h3>

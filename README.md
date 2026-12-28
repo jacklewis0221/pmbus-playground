@@ -13,7 +13,7 @@ A free, hands-on lesson in PMBus, SMBus and I²C for high school and college. It
 - **Toggle every part of a message.** Address, read or write, command and data are rows of levers, one lever per bit. The train, the arrivals board and the town change as you flip them.
 - **Break things on purpose.** Add static, send too many bytes, call an address where nobody lives, overheat a chip or jam the fan.
 - **Follow twelve missions.** Six need no experience. Six are for college students, or anyone who wants more.
-- **See how it works.** Every byte explains itself. Further down the page are the step-by-step decoding, the clock and data lines, all 256 command codes, and the same message in Python and C.
+- **See how it works.** Every byte explains itself. Further down the page are the step-by-step decoding, the clock and data lines, all 256 command codes, and the same message in Python, C, C++ and C#.
 
 ## For teachers
 
@@ -36,7 +36,7 @@ You can link straight to a mission or to a message:
 
 The chips, their addresses and their readings are invented for teaching. The rules they follow come from the [PMBus 1.3.1 specification](https://pmbus.org/wp-content/uploads/2022/01/PMBus-Specification-Rev-1-3-1-Part-II-20150313.pdf). Where the specification leaves a choice to the maker, the simulator copies a real part, and the foot of the page says which one.
 
-It does not simulate arbitration between hosts, clock stretching, timeouts, group commands, zones or electrical effects. The Python and C examples have not been run on hardware. Before you touch a real board, read its data sheet.
+It does not simulate arbitration between hosts, clock stretching, timeouts, group commands, zones or electrical effects. The Python, C, C++ and C# examples were tested against a software stand-in for the Linux I²C driver, not on real hardware. Before you touch a real board, read its data sheet.
 
 ## Run it yourself
 

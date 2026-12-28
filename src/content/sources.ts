@@ -14,7 +14,9 @@ export const SOURCES: readonly Source[] = [
   { name: 'Maxim MAX34440', url: 'https://www.farnell.com/datasheets/2095322.pdf', used: 'how a locked setting behaves' },
   { name: 'TI TPS546D24A', url: 'https://www.ti.com/lit/ds/symlink/tps546d24a.pdf', used: 'the flag for writing to a read-only command' },
   { name: 'smbus2', url: 'https://smbus2.readthedocs.io/en/latest/operations.html', used: 'the Python code' },
-  { name: 'Linux i2c-dev', url: 'https://docs.kernel.org/i2c/dev-interface.html', used: 'the C code' },
+  { name: 'Linux i2c-dev', url: 'https://docs.kernel.org/i2c/dev-interface.html', used: 'the C and C++ code' },
+  { name: '.NET System.Device.I2c', url: 'https://learn.microsoft.com/en-us/dotnet/api/system.device.i2c.i2cdevice', used: 'the C# code' },
+  { name: 'Raspberry Pi 5 bus driver', url: 'https://github.com/raspberrypi/linux/issues/5769', used: 'which library calls the code steers around' },
 ];
 
 export const STANDARDS: readonly Source[] = [

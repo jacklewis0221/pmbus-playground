@@ -381,7 +381,9 @@ export function simulate(world: World, msg: Message): Trip {
       if (straight && overran) raiseCml(chip, 1);
       return finish(straight && support.read ? 'bad-count' : straight ? 'write-only' : 'wrong-turn');
     }
-    ack(count, 'host');
+    // The host answers N to the last byte it wants, even when that is the count.
+    if (total + msg.extra > 0 || msg.pec) ack(count, 'host');
+    else nack(count, 'host');
   }
   total = Math.max(shape.kind === 'fixed' ? 1 : 0, total + msg.extra);
 
